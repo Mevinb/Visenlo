@@ -32,7 +32,7 @@ colour match / occlusion / mouth / eyes → auto-save.
 | Video | — | **video tab**: identity tracking, temporal smoothing, ffmpeg re-encode with audio |
 | UX | — | before/after slider, mask debug view, Cancel, settings presets, `--auth` |
 | Automation | — | `python -m visenlo swap|video|faces|identity …` headless CLI |
-| Tests | ad-hoc scripts | `pytest tests/` (32 tests) + `scripts/selfcheck.py` |
+| Tests | ad-hoc scripts | `pytest tests/` + `scripts/selfcheck.py` |
 
 Measured but **not** adopted: CUDA graphs and IO binding gave no speed-up for
 this graph (it is compute-bound at ~52 ms/tile fp32, ~27 ms fp16 on a 4050).
@@ -43,9 +43,9 @@ The studio has four sections: **Choose your scene** (Images or Video tab),
 **Add people**, **Make it yours**, and **Your results**. Add target images (a
 face strip shows every detected face, numbered left → right) or a video, then
 reference photos for **Person A** — or pick a saved identity. People B–D are
-optional and only needed for mapping several faces. Choose *which face gets
-replaced*: single index, gender match, all faces, "looks like anchor photo", or
-map each detected face to a person. Fine-tune holds blending, restoration,
+optional and support matching or mapping several people. Choose *which face gets
+replaced*: click faces across pages, single index, gender match, all faces,
+"looks like anchor photo", or map each detected face to a person. Fine-tune holds blending, restoration,
 masks and presets. Results stream into the gallery; click a result to open the
 before/after slider.
 
@@ -178,8 +178,14 @@ full image is visible (no cropping). Interaction:
 - **Face strip.** After adding targets, the faces of the first image appear as
   numbered thumbnails (`Face 0 · M · ~34`). Indices are left → right.
 - **Which face gets replaced**
-  - *Single face (index)* — the classic slider.
-  - *Gender match (auto)* — leftmost face with Person A's gender.
+  - *Click faces on pages* (studio default) — select repeated character appearances directly on
+    a page and assign each to Person A–D. Each uploaded page keeps its own
+    selections, with no eight-face limit in this mode.
+  - *Single face (index)* — click the intended face in the strip to select its
+    index, or use the slider. This supports cross-gender swaps too.
+  - *Gender match (auto)* — match every supplied person A–D
+    only when each has one unambiguous target. Several matching people require
+    an explicit face choice; the app never chooses the leftmost as a fallback.
   - *All faces → Person A* — every detected face.
   - *Looks like anchor photo* — upload a photo of the person currently in the
     scene; the most similar target face (ArcFace ≥ 0.25) is replaced. This is
@@ -187,20 +193,65 @@ full image is visible (no cropping). Interaction:
   - *Map faces manually* — one dropdown per detected face: Keep / Person A–D.
     Faces are swapped in order into the same frame; the per-face report lists
     boost, similarity and restoration for each.
+- **Reference identity.** Each person has a separate reference face index.
+  It selects the face in that person's first usable photo. Later photos follow
+  the same identity even when people change positions; unrelated or ambiguous
+  references are rejected instead of being averaged into one face. Put different
+  people in separate A–D slots. Crop a group reference to the intended person
+  when the face index is difficult to identify.
+- **Batch selection.** Index and manual mapping refer to left-to-right positions
+  in each target image. Use an anchor photo when the intended person changes
+  position between images. Anchor photos must contain exactly one clear face;
+  uncertain similarity matches require an explicit selection.
 - **Identity bank.** *Save identity* stores Person A's aggregated embedding (plus
   gender/age and a thumbnail) under `models/identities/<name>.npz`. Pick it from
   "saved identity" next time — no photos needed. Image-conditioned research
   backends (BlendSwap, UniFace, FaceDancer, MobileFaceSwap) still need photos.
 
+## Manga and multi-panel pages
+
+Use **Click faces on pages** for realistic manga pages, storyboards, or batches
+where a person appears several times. Add the pages as target images and add
+one reference identity per person A–D, then scan the pages. Detection runs
+sequentially, including overlapping crops on large pages to find smaller faces
+inside panels.
+
+Choose a page and a person to assign, then click the numbered face boxes in the
+page preview. You can assign the same person to as many appearances as needed,
+switch people to assign another character, or choose **Keep** to leave a face
+unchanged. Clicking a face already assigned to the active person removes that
+assignment. The face thumbnails and checkbox list provide another way to select
+small faces and apply one identity to several faces together.
+
+Switching pages preserves each page's choices for the current studio session.
+Changing a reference in Person A–D changes the identity used for that slot's
+assigned faces. Only assigned faces are swapped; pages with no assignments are
+skipped. The swap uses the reviewed detections, so another detection pass cannot
+silently renumber the chosen faces. Results retain the original page dimensions.
+
+Before assigning faces, set **Strength for these faces** and the per-face **Mouth** and
+**Eyes** controls. Each clicked or bulk-assigned face remembers those choices;
+**Use global setting** takes the corresponding Fine-tune setting when swapping. A
+reduced strength blends some of the original face back into that selected face.
+Use the checked-face list and apply the person again to update its settings
+without removing its assignment. Fine-tune provides the shared model, mask,
+color matching, sharpness, restoration, and default mouth/eye controls.
+If you change the minimum face size or replace an input page, scan again and
+review the selections. A changed input is rejected rather than applying old
+coordinates to a new page. Selections are session-local; reload or restart
+requires scanning and selecting again.
+
 ## Video
 
 Upload a clip in the **Video** tab, set people and the assignment mode, press
-*Run video swap*. Index/gender picks are resolved on the first frame with faces
+*Run video swap*. Index/gender picks are resolved on the first frame with an unambiguous match
 and then tracked by identity similarity (the anchor drifts slowly so pose and
 lighting changes stay locked). *Temporal smoothing* steadies the alignment;
 *Swap every Nth frame* gives quick previews. Video always uses Manual quality
 (Best likeness would flicker). The result is re-encoded with ffmpeg (libx264,
 CRF 18) and keeps the source audio; without ffmpeg a silent `mp4v` file is kept.
+Each target face can belong to only one track. Ambiguous frames are skipped
+instead of transferring a reference to a different person.
 
 ## Command line
 
@@ -310,14 +361,12 @@ kernel sizes are clamped so `@2048` never crashes `cv2` on huge faces.
 
 ## Gender-based face matching
 
-The **Face matching** control under **Fine-tune** has two modes:
-
-- **Manual (target index)** (default) — swaps the target face at *Target face
-  index*, exactly as before.
-- **Gender match (auto)** — the pipeline reads the gender of the selected
-  reference face (the one at *Reference face index*) and swaps the
-  leftmost target face of that gender. The *Target face index* slider is
-  hidden in this mode.
+Choose **Gender match (auto)** under **Which face gets replaced** to match the
+supplied people A–D by the analysis model's estimated gender. Each reference
+must have exactly one available matching target. Multiple same-gender people,
+unknown target genders, or tied reference gender votes require clicking a face
+in the strip, manual mapping, or an anchor photo. Manual/index and anchor modes
+are independent of gender and allow cross-gender swaps.
 
 Example: a target group photo contains a man and a woman; the reference image
 is a woman. With *Gender match (auto)* only the woman's face in the target is
@@ -325,13 +374,15 @@ replaced — the man is left untouched. If the target has no face matching the
 reference's gender, the swap fails with a clear message listing the detected
 target genders.
 
-Gender matching uses a fallible classifier estimate and may select unexpectedly; manual face selection is the default. Gender comes from the `genderage.onnx` attribute model included in the
+Gender is a fallible classifier estimate, not an identity match. Clicking the
+intended face or mapping it manually gives direct control. Gender comes from
+the `genderage.onnx` attribute model included in the
 `buffalo_l` analysis pack (installed under
 `models/insightface/models/buffalo_l/`), so no extra download is needed.
 Genders are `F`/`M`; when several references are accepted the matched gender is
-a majority vote across them. The selected target face's gender and age also
-appear in the console log and the pipeline report (`gender-matched (F): target
-face 1 of 2`).
+a majority vote across photos of that same person; ties are unknown. The
+selected target face's gender and age appear in the console log, and the
+processing report identifies the target face index.
 
 ## Models
 
@@ -456,8 +507,10 @@ This app is intended for images you own or have permission to edit.
   with a hard interior (no ghosting); occlusion recovery only touches a thin
   boundary band and blends partially. Kernel sizes are clamped to image size to
   avoid `cv2` errors on huge faces or `2048` boost.
-- **Adaptive detection.** Small faces trigger one retry at higher detector
-  resolution for more precise landmarks and alignment.
+- **Adaptive detection.** Small faces and large scenes trigger one retry at
+  higher detector resolution. Detections from both passes are merged so a
+  large foreground face cannot suppress smaller group members, and a face
+  found only in the first pass is retained.
 - **Gallery UX.** Fixed 420px crop removed; thumbnails use `contain` on a
   dark letterbox and the preview lightbox is fully zoomable/fullscreenable.
 
@@ -466,11 +519,30 @@ and falls back when they are unavailable. Analysis and the selected swap model a
 
 ## What stays private
 
-Nothing that touches your photos is tracked by git: `models/` (weights and the
-identity bank `models/identities/*.npz`), `outputs/`, `testdata/`,
+Private photos are not tracked by git: `models/` (weights and the
+identity bank `models/identities/*.npz`), `outputs/`, private `testdata/` files,
 `test_images/`, `.gradio/` uploads, logs and `.env*` are all ignored. Settings
 presets live outside the repo in `~/.config/visenlo/`. The source ZIP built by
 `scripts/make_dist.py` applies the same exclusions.
+
+## Real-photo test corpus
+
+`testdata/public/` contains curated downloaded photographs and controlled test
+cases for selection, reference identity, groups, small faces, pose, occlusion,
+lighting, image quality, orientation and repeated panels. Open
+`testdata/public/index.html` to browse them, or read the
+[fixture guide](testdata/public/README.md) and [coverage matrix](testdata/public/COVERAGE.md).
+Source URLs, credits, individual licenses, checksums and expected behavior are
+recorded in `testdata/public/manifest.json`. Image assets and generated reports
+stay local; only public metadata and documentation are included in the source ZIP.
+
+```bash
+.venv/bin/python scripts/fetch_test_images.py
+.venv/bin/python scripts/build_image_corpus.py
+.venv/bin/python scripts/check_image_corpus.py
+# Optional local CPU detection; records model failures without changing expectations:
+.venv/bin/python scripts/check_image_corpus.py --detect --annotate --threads 4
+```
 
 ## Self-check, tests & model helper
 

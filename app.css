@@ -53,6 +53,15 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid #b9
 .vs-gallery .preview,.vs-targets .preview { position:fixed !important; inset:0 !important; z-index:9999 !important; max-width:100vw !important; height:100dvh !important; background:rgba(10,14,8,.97) !important; padding:24px !important; }
 .vs-gallery .preview .media-button,.vs-targets .preview .media-button { min-height:0 !important; height:calc(100dvh - 150px) !important; }
 .vs-gallery .preview img,.vs-targets .preview img { max-height:80dvh !important; object-fit:contain !important; }
+.page-workspace { margin-top:14px; border-color:#4b6040 !important; }
+.page-workspace h3 { font-size:22px; font-weight:500; letter-spacing:-.6px; margin:8px 0; }
+.page-workspace .gap { gap:16px; }
+#page-face-canvas { background:#0d100b; }
+#page-face-canvas img { object-fit:contain; cursor:crosshair; }
+.page-face-checklist .wrap { max-height:235px; overflow-y:auto; align-content:flex-start; }
+.page-face-checklist label { font-size:12px; }
+.page-assignment-summary { max-height:320px; overflow:auto; }
+.page-assignment-summary table { font-size:12px; }
 footer.svelte-1rjryqp { display:none; }
 @media(max-width:700px) {
  .gradio-container { padding:0 18px !important; }

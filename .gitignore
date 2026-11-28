@@ -33,7 +33,12 @@ models/
 *.safetensors
 
 # ---------- Test data (private photos) ----------
-testdata/
+testdata/*
+!testdata/public/
+testdata/public/*
+!testdata/public/README.md
+!testdata/public/COVERAGE.md
+!testdata/public/manifest.json
 test_images/
 
 # ---------- Local scratch scripts with machine-specific paths ----------

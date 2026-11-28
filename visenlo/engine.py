@@ -26,6 +26,26 @@ class FaceRecord:
     gender: int | None = None
     age: int | None = None
 
+    def __deepcopy__(self, memo):
+        """Keep Gradio session copies compatible with InsightFace's Face.
+
+        That dict subtype reports missing protocol attributes as None, so
+        deepcopy cannot reconstruct it via __setstate__. Its public mapping
+        constructor recreates both attribute and key access correctly.
+        """
+        import copy
+
+        result = type(self).__new__(type(self))
+        memo[id(self)] = result
+        for name, value in vars(self).items():
+            if name == "face" and isinstance(value, dict):
+                copied = type(value)(copy.deepcopy(dict(value), memo))
+                memo[id(value)] = copied
+            else:
+                copied = copy.deepcopy(value, memo)
+            setattr(result, name, copied)
+        return result
+
 
 MASK_NAMES = ("skin", "eyes", "eyebrows", "nose", "lips", "teeth",
               "hair", "neck", "ear", "glasses", "hat", "background")

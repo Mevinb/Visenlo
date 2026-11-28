@@ -252,11 +252,14 @@ def main():
           and gender_label(None) == "?")
     check("source_gender_vote majority female", source_gender_vote([f1, f2, m1]) == 0)
     check("source_gender_vote majority male", source_gender_vote([f1, m1, gface(1)]) == 1)
-    check("source_gender_vote tie falls back to first",
-          source_gender_vote([f1, m1]) == 0)
+    check("source_gender_vote tie is unknown",
+          source_gender_vote([f1, m1]) is None)
     check("source_gender_vote all-unknown is None", source_gender_vote([u, u]) is None)
-    sel = select_target_record([f1, f2, m1], "gender", 0, 0)
-    check("gender mode picks leftmost match", sel is f1)
+    try:
+        select_target_record([f1, f2, m1], "gender", 0, 0)
+        check("gender mode rejects ambiguous group", False)
+    except ValueError:
+        check("gender mode rejects ambiguous group", True)
     sel = select_target_record([m1, f1], "gender", 0, 0)
     check("gender mode skips non-matching left faces", sel is f1)
     check("gender mode no-match returns None",

@@ -22,8 +22,7 @@ from typing import Callable
 import cv2
 import numpy as np
 
-from .engine import cosine
-from .pipeline import FaceAssignment, SwapCancelled, parse_swapper_spec
+from .pipeline import FaceAssignment, SwapCancelled, parse_swapper_spec, select_target_record
 
 logger = logging.getLogger("visenlo.video")
 
@@ -201,57 +200,83 @@ def _index_of(records, record):
 
 def _swap_frame(pipeline, frame, tracks, swapper, swapper_name, model_file, boost, cfg, smoothing, max_missed):
     targets = pipeline._detect_adaptive(frame)
-    count = 0
+    def missed(track):
+        track.missed += 1
+        if track.missed > max_missed:
+            track.kps = None
+
     if not targets:
         for track in tracks:
-            track.missed += 1
+            missed(track)
         return frame, 0
-    taken = []
-    out = frame
-    for track in tracks:
+
+    # Resolve against the original detections before changing any pixels. An
+    # explicit index reserves its face first; tracked identities come next,
+    # followed by gender hints and the catch-all assignment.
+    def mode_for(track):
+        mode = str(track.assignment.match_mode or "index").strip().lower()
+        return "similar" if track.anchor is not None and mode != "all" else mode
+
+    priority = {"index": 0, "similar": 1, "gender": 2, "all": 3}
+    ordered = sorted(tracks, key=lambda track: priority.get(mode_for(track), 4))
+    all_count = sum(mode_for(track) == "all" for track in ordered)
+    gender_counts = {}
+    for track in ordered:
+        if mode_for(track) == "gender":
+            gender = track.assignment.reference.gender
+            if gender is not None:
+                gender_counts[gender] = gender_counts.get(gender, 0) + 1
+
+    taken, plan = [], []
+    for track in ordered:
         assignment = track.assignment
-        record = None
-        mode = assignment.match_mode
+        mode = mode_for(track)
         if mode == "all":
-            for candidate in targets:
-                if any(candidate is t for t in taken):
-                    continue
-                out, _, _ = pipeline._swap_face(out, candidate, assignment.reference, swapper, swapper_name,
-                                                model_file, boost, _index_of(targets, candidate), cfg)
-                taken.append(candidate)
-                count += 1
-                track.swaps += 1
+            if all_count > 1:
+                missed(track)
+                continue
+            available = [candidate for candidate in targets if not any(candidate is t for t in taken)]
+            plan.extend((track, candidate) for candidate in available)
+            taken.extend(available)
+            continue
+        gender = assignment.reference.gender if mode == "gender" else None
+        if mode not in priority or (mode == "gender" and gender_counts.get(gender, 0) > 1):
+            missed(track)
+            continue
+        try:
+            record = select_target_record(targets, mode, assignment.target_index, gender,
+                                          anchor=track.anchor, threshold=cfg.similar_threshold,
+                                          exclude=() if mode == "similar" else taken,
+                                          margin=getattr(cfg, "similar_margin", .05))
+        except ValueError:
+            # Ambiguous gender/identity matches and indices absent in this
+            # frame are skipped; another face must never inherit the swap.
+            missed(track)
+            continue
+        if record is None or any(record is item for item in taken):
+            missed(track)
+            continue
+        embedding = None if record.embedding is None else np.asarray(record.embedding, np.float32)
+        if (embedding is None or embedding.ndim != 1 or not np.isfinite(embedding).all()
+                or np.linalg.norm(embedding) <= 1e-8):
+            missed(track)
             continue
         if track.anchor is None:
-            # First sighting: resolve index/gender once, then track by identity.
-            try:
-                plan = pipeline.resolve_assignments(targets, [FaceAssignment(assignment.reference, mode,
-                                                                            assignment.target_index)], cfg)
-            except ValueError:
-                track.missed += 1
-                continue
-            record = plan[0][0]
-            track.anchor = np.asarray(record.embedding, np.float32)
+            track.anchor = embedding.copy()
         else:
-            pool = [t for t in targets if not any(t is k for k in taken) and t.embedding is not None]
-            if pool:
-                scores = [cosine(track.anchor, t.embedding) for t in pool]
-                best = int(np.argmax(scores))
-                if scores[best] >= cfg.similar_threshold:
-                    record = pool[best]
-                    # Drift the anchor slowly so pose/lighting changes stay tracked.
-                    track.anchor = track.anchor * .9 + np.asarray(record.embedding, np.float32) * .1
-        if record is None:
-            track.missed += 1
-            if track.missed > max_missed:
-                track.kps = None
-            continue
-        track.missed = 0
-        record.face.kps = smooth_kps(track.kps, record.face.kps, smoothing)
-        track.kps = record.face.kps
-        out, _, _ = pipeline._swap_face(out, record, assignment.reference, swapper, swapper_name,
-                                        model_file, boost, _index_of(targets, record), cfg)
+            # Drift only after a unique match so uncertain frames cannot
+            # contaminate the identity used for subsequent tracking.
+            track.anchor = np.asarray(track.anchor, np.float32) * .9 + embedding * .1
         taken.append(record)
-        count += 1
+        plan.append((track, record))
+
+    out = frame
+    for track, record in plan:
+        track.missed = 0
+        if mode_for(track) != "all":
+            record.face.kps = smooth_kps(track.kps, record.face.kps, smoothing)
+            track.kps = record.face.kps
+        out, _, _ = pipeline._swap_face(out, record, track.assignment.reference, swapper, swapper_name,
+                                        model_file, boost, _index_of(targets, record), cfg)
         track.swaps += 1
-    return out, count
+    return out, len(plan)

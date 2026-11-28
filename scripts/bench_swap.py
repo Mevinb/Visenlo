@@ -22,14 +22,17 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", default="best_likeness")
     parser.add_argument("--model", default="inswapper_128.onnx")
-    parser.add_argument("--ref", default=str(ROOT / "testdata" / "reference_female.jpg"))
-    parser.add_argument("--target", default=str(ROOT / "testdata" / "target_mixed.jpg"))
+    parser.add_argument("--ref", default=str(ROOT / "testdata/public/cases/references/reference_b_crop.png"))
+    parser.add_argument("--target", default=str(ROOT / "testdata/public/cases/selection/mixed_pair_a_b.png"))
     parser.add_argument("--match", default="gender")
     parser.add_argument("--no-codeformer", action="store_true")
     parser.add_argument("--repeat", type=int, default=2)
     args = parser.parse_args()
     ref = cv2.imread(args.ref)
     tgt = cv2.imread(args.target)
+    if ref is None or tgt is None:
+        parser.error("Reference/target images are missing or unreadable. Build the public corpus with "
+                     "scripts/fetch_test_images.py and scripts/build_image_corpus.py, or pass --ref and --target.")
     cfg = PipelineConfig(save_swaps=False, quality_mode=args.mode,
                          codeformer_enabled=not args.no_codeformer)
     pipe = VisenloPipeline(str(ROOT / "models"), cfg)

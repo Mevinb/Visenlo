@@ -1,0 +1,2721 @@
+{
+  "schema_version": 1,
+  "created_on": "2026-11-28",
+  "purpose": "Real photographic regression fixtures for Visenlo selection, identity, quality, and multi-panel failures.",
+  "fixture_bases": {
+    "reference_a": "barack_obama_2012",
+    "reference_a_alternate": "barack_obama_2009",
+    "reference_b": "michelle_obama_2013",
+    "reference_b_alternate": "michelle_obama_2009",
+    "portrait_crops": {
+      "barack_obama_2012": [
+        0.18,
+        0.03,
+        0.82,
+        0.52
+      ],
+      "michelle_obama_2013": [
+        0.18,
+        0.03,
+        0.82,
+        0.52
+      ]
+    }
+  },
+  "sources": [
+    {
+      "id": "barack_obama_2009",
+      "relative_path": "originals/portraits/barack_obama_2009.jpg",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Official_portrait_of_Barack_Obama.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/e/e9/Official_portrait_of_Barack_Obama.jpg",
+      "creator": "Pete Souza",
+      "license": "CC BY 3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0",
+      "declared_license_family": "CC BY 3.0",
+      "sha256": "19ec613e6831dd0c285b907f4cf1be13a654f8ac237435146320ec3dcc42cd45",
+      "width": 1916,
+      "height": 2608,
+      "bytes": 803500,
+      "format": "JPEG",
+      "subject_id": "barack_obama",
+      "subject_identification": "Named in the source file description; not inferred by a face recognizer.",
+      "description": "Real photograph of Barack Obama; Official portrait of Barack Obama.jpg",
+      "tags": [
+        "portrait",
+        "same_identity_pair",
+        "frontal",
+        "smile",
+        "closed_mouth"
+      ],
+      "kind": "original_photograph",
+      "downloaded_at": "2026-11-28",
+      "restrictions": "",
+      "attribution_required": true,
+      "release_constraints": "No endorsement or model-release claim is made; retain source-specific attribution. White House metadata use notices, if present, are retained in the source record.",
+      "source_metadata": {
+        "ImageDescription": "Official photographic portrait  of  US President   Barack Obama  (born 4 August 1961; assumed office 20 January 2009)",
+        "Artist": "Pete Souza",
+        "Credit": "http://change.gov/newsroom/entry/new_official_portrait_released/  ( direct download )",
+        "LicenseShortName": "CC BY 3.0",
+        "LicenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "Copyrighted": "True",
+        "UsageTerms": "Creative Commons Attribution 3.0",
+        "AttributionRequired": "true",
+        "Restrictions": ""
+      },
+      "visually_reviewed": true,
+      "visual_review_note": "Reviewed in contact sheet; tags describe the photograph, not classifier ground truth."
+    },
+    {
+      "id": "barack_obama_2012",
+      "relative_path": "originals/portraits/barack_obama_2012.jpg",
+      "source_page": "https://commons.wikimedia.org/wiki/File:President_Barack_Obama.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/8/8d/President_Barack_Obama.jpg",
+      "creator": "Pete Souza / White House",
+      "license": "Public domain",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-POTUS",
+      "declared_license_family": "Public domain (US government)",
+      "sha256": "744dd848fbb0584229169e01c4944664957c62495fb9e8af514a088ebca43e19",
+      "width": 2687,
+      "height": 3356,
+      "bytes": 1276121,
+      "format": "JPEG",
+      "subject_id": "barack_obama",
+      "subject_identification": "Named in the source file description; not inferred by a face recognizer.",
+      "description": "Real photograph of Barack Obama; President Barack Obama.jpg",
+      "tags": [
+        "portrait",
+        "same_identity_pair",
+        "frontal",
+        "smile",
+        "teeth"
+      ],
+      "kind": "original_photograph",
+      "downloaded_at": "2026-11-28",
+      "restrictions": "",
+      "attribution_required": false,
+      "release_constraints": "No endorsement or model-release claim is made; retain source-specific attribution. White House metadata use notices, if present, are retained in the source record.",
+      "source_metadata": {
+        "ImageDescription": "U.S. President   Barack Obama 's official photograph in the  Oval Office  on December 6, 2012.",
+        "Artist": "Official White House Photo by  Pete Souza",
+        "Credit": "P120612PS-0463  ( direct link )  Official White House page   direct link )",
+        "LicenseShortName": "Public domain",
+        "Copyrighted": "False",
+        "UsageTerms": "Public domain",
+        "AttributionRequired": "false",
+        "Restrictions": ""
+      },
+      "visually_reviewed": true,
+      "visual_review_note": "Reviewed in contact sheet; tags describe the photograph, not classifier ground truth."
+    },
+    {
+      "id": "michelle_obama_2009",
+      "relative_path": "originals/portraits/michelle_obama_2009.jpg",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Michelle_Obama_official_portrait.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/0/05/Michelle_Obama_official_portrait.jpg",
+      "creator": "Joyce Boghosian / White House",
+      "license": "Public domain",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-POTUS",
+      "declared_license_family": "Public domain (US government)",
+      "sha256": "3a3d498af7266c2c5d8d3885b0ee0a142e93ca4dbc20e2454f0a324573abfbec",
+      "width": 2222,
+      "height": 3332,
+      "bytes": 4707314,
+      "format": "JPEG",
+      "subject_id": "michelle_obama",
+      "subject_identification": "Named in the source file description; not inferred by a face recognizer.",
+      "description": "Real photograph of Michelle Obama; Michelle Obama official portrait.jpg",
+      "tags": [
+        "portrait",
+        "same_identity_pair",
+        "frontal",
+        "smile",
+        "full_body",
+        "background_portrait_art",
+        "background_artwork_face",
+        "full_body",
+        "false_positive_challenge"
+      ],
+      "kind": "original_photograph",
+      "downloaded_at": "2026-11-28",
+      "restrictions": "",
+      "attribution_required": false,
+      "release_constraints": "No endorsement or model-release claim is made; retain source-specific attribution. White House metadata use notices, if present, are retained in the source record.",
+      "source_metadata": {
+        "ImageDescription": "Michelle Obama, official White House portrait.",
+        "Artist": "Joyce Boghosian",
+        "Credit": "http://www.whitehouse.gov/assets/hi_res/P021809JB-0046_MrsObamaPortrait.jpg",
+        "LicenseShortName": "Public domain",
+        "Copyrighted": "False",
+        "UsageTerms": "Public domain",
+        "AttributionRequired": "false",
+        "Restrictions": ""
+      },
+      "visually_reviewed": true,
+      "visual_review_note": "Reviewed in contact sheet; tags describe the photograph, not classifier ground truth."
+    },
+    {
+      "id": "michelle_obama_2013",
+      "relative_path": "originals/portraits/michelle_obama_2013.jpg",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Michelle_Obama_2013_official_portrait.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Michelle_Obama_2013_official_portrait.jpg/960px-Michelle_Obama_2013_official_portrait.jpg",
+      "original_image_url": "https://upload.wikimedia.org/wikipedia/commons/4/4b/Michelle_Obama_2013_official_portrait.jpg",
+      "rendition": "Provider-rendered 960px-wide Wikimedia thumbnail; no local image transformation.",
+      "creator": "Chuck Kennedy / White House",
+      "license": "Public domain",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-POTUS",
+      "declared_license_family": "Public domain (US government)",
+      "sha256": "10018d8c75a1ae9bec4a1e9d498059efde8667e9ac396a8adacf27a738205916",
+      "width": 960,
+      "height": 1445,
+      "bytes": 254912,
+      "format": "JPEG",
+      "subject_id": "michelle_obama",
+      "subject_identification": "Named in the source file description; not inferred by a face recognizer.",
+      "description": "Real photograph of Michelle Obama; Michelle Obama 2013 official portrait.jpg",
+      "tags": [
+        "portrait",
+        "same_identity_pair",
+        "frontal",
+        "smile",
+        "hair_change"
+      ],
+      "kind": "original_photograph",
+      "downloaded_at": "2026-11-28",
+      "restrictions": "",
+      "attribution_required": false,
+      "release_constraints": "No endorsement or model-release claim is made; retain source-specific attribution. White House metadata use notices, if present, are retained in the source record.",
+      "source_metadata": {
+        "ImageDescription": "Official portrait of  First Lady   Michelle Obama  in the Green Room of the  White House",
+        "Artist": "Official White House Photo by Chuck Kennedy",
+        "Credit": "P021213CK-0027  ( direct link )",
+        "LicenseShortName": "Public domain",
+        "Copyrighted": "False",
+        "UsageTerms": "Public domain",
+        "AttributionRequired": "false",
+        "Restrictions": ""
+      },
+      "visually_reviewed": true,
+      "visual_review_note": "Reviewed in contact sheet; tags describe the photograph, not classifier ground truth."
+    },
+    {
+      "id": "eileen_collins_early",
+      "relative_path": "originals/portraits/eileen_collins_early.jpg",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Eileen_Collins,_early_NASA_portrait.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Eileen_Collins%2C_early_NASA_portrait.jpg/960px-Eileen_Collins%2C_early_NASA_portrait.jpg",
+      "original_image_url": "https://upload.wikimedia.org/wikipedia/commons/f/f2/Eileen_Collins%2C_early_NASA_portrait.jpg",
+      "rendition": "Provider-rendered 960px-wide Wikimedia thumbnail; no local image transformation.",
+      "creator": "NASA",
+      "license": "Public domain",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-NASA",
+      "declared_license_family": "Public domain (NASA)",
+      "sha256": "4a44110fc5edd1c8cab491f02fc85964350727b6a67e66ffd59a6ede6e4814be",
+      "width": 960,
+      "height": 1215,
+      "bytes": 244405,
+      "format": "JPEG",
+      "subject_id": "eileen_collins",
+      "subject_identification": "Named in the source file description; not inferred by a face recognizer.",
+      "description": "Real photograph of Eileen Collins; Eileen Collins, early NASA portrait.jpg",
+      "tags": [
+        "portrait",
+        "same_identity_pair",
+        "smile",
+        "teeth"
+      ],
+      "kind": "original_photograph",
+      "downloaded_at": "2026-11-28",
+      "restrictions": "",
+      "attribution_required": false,
+      "release_constraints": "NASA image copyright status does not waive restrictions on NASA insignia, endorsement, or personality rights.",
+      "source_metadata": {
+        "LicenseShortName": "Public domain",
+        "Copyrighted": "False",
+        "UsageTerms": "Public domain",
+        "AttributionRequired": "false",
+        "Restrictions": ""
+      },
+      "visually_reviewed": true,
+      "visual_review_note": "Reviewed in contact sheet; tags describe the photograph, not classifier ground truth."
+    },
+    {
+      "id": "eileen_collins_commander",
+      "relative_path": "originals/portraits/eileen_collins_commander.jpg",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Commander_Eileen_Collins_-_GPN-2000-001177.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/88/Commander_Eileen_Collins_-_GPN-2000-001177.jpg/960px-Commander_Eileen_Collins_-_GPN-2000-001177.jpg",
+      "original_image_url": "https://upload.wikimedia.org/wikipedia/commons/8/88/Commander_Eileen_Collins_-_GPN-2000-001177.jpg",
+      "rendition": "Provider-rendered 960px-wide Wikimedia thumbnail; no local image transformation.",
+      "creator": "NASA / Robert Markowitz",
+      "license": "Public domain",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-NASA",
+      "declared_license_family": "Public domain (NASA)",
+      "sha256": "86ff4d14156df3fa52e8fc101a11c1efa110bbcac79955533c64aeb7cc87e901",
+      "width": 960,
+      "height": 1200,
+      "bytes": 265460,
+      "format": "JPEG",
+      "subject_id": "eileen_collins",
+      "subject_identification": "Named in the source file description; not inferred by a face recognizer.",
+      "description": "Real photograph of Eileen Collins; Commander Eileen Collins - GPN-2000-001177.jpg",
+      "tags": [
+        "portrait",
+        "same_identity_pair"
+      ],
+      "kind": "original_photograph",
+      "downloaded_at": "2026-11-28",
+      "restrictions": "",
+      "attribution_required": false,
+      "release_constraints": "NASA image copyright status does not waive restrictions on NASA insignia, endorsement, or personality rights.",
+      "source_metadata": {
+        "ImageDescription": "STS-93 Commander, Eileen M. Collins shown wearing an orange Launch and Entry Suit (LES) with helmet. Collins was the first woman to command a Space Shuttle mission.",
+        "Artist": "Robert Markowitz",
+        "Credit": "Great Images in NASA  ( archive )   Description  ( archive )",
+        "LicenseShortName": "Public domain",
+        "Copyrighted": "False",
+        "UsageTerms": "Public domain",
+        "AttributionRequired": "false",
+        "Restrictions": ""
+      },
+      "visually_reviewed": true,
+      "visual_review_note": "Reviewed in contact sheet; tags describe the photograph, not classifier ground truth."
+    },
+    {
+      "id": "donald_pettit_2024",
+      "relative_path": "originals/portraits/donald_pettit_2024.jpg",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Astronaut_Don_Pettit_takes_a_break_and_poses_for_a_portrait_(iss072e188983).jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/Astronaut_Don_Pettit_takes_a_break_and_poses_for_a_portrait_%28iss072e188983%29.jpg/960px-Astronaut_Don_Pettit_takes_a_break_and_poses_for_a_portrait_%28iss072e188983%29.jpg",
+      "original_image_url": "https://upload.wikimedia.org/wikipedia/commons/8/83/Astronaut_Don_Pettit_takes_a_break_and_poses_for_a_portrait_%28iss072e188983%29.jpg",
+      "rendition": "Provider-rendered 960px-wide Wikimedia thumbnail; no local image transformation.",
+      "creator": "NASA",
+      "license": "Public domain",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-NASA",
+      "declared_license_family": "Public domain (NASA)",
+      "sha256": "903e08a309ede8f7c690622ac39feca3942853d535876b6ed4f9e02be921bb2c",
+      "width": 960,
+      "height": 640,
+      "bytes": 197742,
+      "format": "JPEG",
+      "subject_id": "donald_pettit",
+      "subject_identification": "Named in the source file description; not inferred by a face recognizer.",
+      "description": "Real photograph of Donald Pettit; Astronaut Don Pettit takes a break and poses for a portrait (iss072e188983).jpg",
+      "tags": [
+        "portrait",
+        "same_identity_pair",
+        "aging",
+        "natural_scene",
+        "full_body",
+        "cap",
+        "busy_background",
+        "small_face_in_scene"
+      ],
+      "kind": "original_photograph",
+      "downloaded_at": "2026-11-28",
+      "restrictions": "",
+      "attribution_required": false,
+      "release_constraints": "NASA image copyright status does not waive restrictions on NASA insignia, endorsement, or personality rights.",
+      "source_metadata": {
+        "ImageDescription": "iss072e188983 (Nov. 15, 2024) --- NASA astronaut and Expedition 72 Flight Engineer Don Pettit takes a break and poses for a portrait aboard the International Space Station's Destiny laboratory module.",
+        "Artist": "NASA Johnson Space Center",
+        "Credit": "This image or video was catalogued by Lyndon B. Johnson Space Center of the United States  National Aeronautics and Space Administration  (NASA) under  Photo ID:   iss072e188983 .",
+        "LicenseShortName": "Public domain",
+        "Copyrighted": "False",
+        "UsageTerms": "Public domain",
+        "AttributionRequired": "false",
+        "Restrictions": ""
+      },
+      "visually_reviewed": true,
+      "visual_review_note": "Reviewed in contact sheet; tags describe the photograph, not classifier ground truth."
+    },
+    {
+      "id": "donald_pettit_2002",
+      "relative_path": "originals/portraits/donald_pettit_2002.jpg",
+      "source_page": "https://images.nasa.gov/details/JSC2002E43073",
+      "image_url": "https://images-assets.nasa.gov/image/JSC2002E43073/JSC2002E43073~orig.jpg",
+      "creator": "NASA",
+      "license": "Public domain",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-NASA",
+      "declared_license_family": "Public domain (NASA)",
+      "sha256": "7b5ca8def008c87b356b484642238bc9982a9e3ce583b7c340cf0469556880c8",
+      "width": 3256,
+      "height": 4072,
+      "bytes": 2284255,
+      "format": "JPEG",
+      "subject_id": "donald_pettit",
+      "subject_identification": "Named in the source file description; not inferred by a face recognizer.",
+      "description": "Real NASA photograph of Donald Pettit",
+      "tags": [
+        "portrait",
+        "same_identity_pair"
+      ],
+      "kind": "original_photograph",
+      "downloaded_at": "2026-11-28",
+      "rendition": "NASA original download",
+      "attribution_required": false,
+      "release_constraints": "NASA image copyright status does not waive restrictions on NASA insignia, endorsement, or personality rights.",
+      "license_evidence_page": "https://commons.wikimedia.org/wiki/File:Donald_R._Pettit.jpg",
+      "visually_reviewed": true,
+      "visual_review_note": "Reviewed in contact sheet; tags describe the photograph, not classifier ground truth."
+    },
+    {
+      "id": "chris_hadfield_1996",
+      "relative_path": "originals/portraits/chris_hadfield_1996.jpg",
+      "source_page": "https://images.nasa.gov/details/s97-00690",
+      "image_url": "https://images-assets.nasa.gov/image/s97-00690/s97-00690~orig.jpg",
+      "creator": "NASA",
+      "license": "Public domain",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-NASA",
+      "declared_license_family": "Public domain (NASA)",
+      "sha256": "193f0630a5d6b0da75c199257cd6b19444aa7b47479828b66da998d6353ade07",
+      "width": 3624,
+      "height": 4530,
+      "bytes": 2291493,
+      "format": "JPEG",
+      "subject_id": "chris_hadfield",
+      "subject_identification": "Named in the source file description; not inferred by a face recognizer.",
+      "description": "Real NASA photograph of Chris Hadfield",
+      "tags": [
+        "portrait",
+        "moustache",
+        "same_identity_pair"
+      ],
+      "kind": "original_photograph",
+      "downloaded_at": "2026-11-28",
+      "rendition": "NASA original download",
+      "attribution_required": false,
+      "release_constraints": "NASA image copyright status does not waive restrictions on NASA insignia, endorsement, or personality rights.",
+      "license_evidence_page": "https://commons.wikimedia.org/wiki/File:Individual_Portrait_of_Astronaut_Chris_Hadfield.jpg",
+      "visually_reviewed": true,
+      "visual_review_note": "Reviewed in contact sheet; tags describe the photograph, not classifier ground truth."
+    },
+    {
+      "id": "chris_hadfield_2011",
+      "relative_path": "originals/portraits/chris_hadfield_2011.jpg",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Chris_Hadfield_2011.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0c/Chris_Hadfield_2011.jpg/500px-Chris_Hadfield_2011.jpg",
+      "creator": "NASA / Robert Markowitz",
+      "license": "Public domain",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-NASA",
+      "declared_license_family": "Public domain (NASA)",
+      "sha256": "3e2cb7af68718522d46e30185a5c05e0ee867d726180ef697f8b2a7907cd07a9",
+      "width": 500,
+      "height": 625,
+      "bytes": 74137,
+      "format": "JPEG",
+      "subject_id": "chris_hadfield",
+      "subject_identification": "Named in the source file description; not inferred by a face recognizer.",
+      "description": "Real NASA photograph of Chris Hadfield",
+      "tags": [
+        "portrait",
+        "moustache",
+        "same_identity_pair"
+      ],
+      "kind": "original_photograph",
+      "downloaded_at": "2026-11-28",
+      "rendition": "Provider-rendered500px-wide Wikimedia thumbnail; no local transformation.",
+      "attribution_required": false,
+      "release_constraints": "NASA image copyright status does not waive restrictions on NASA insignia, endorsement, or personality rights.",
+      "visually_reviewed": true,
+      "visual_review_note": "Reviewed in contact sheet; tags describe the photograph, not classifier ground truth."
+    },
+    {
+      "id": "ruth_bader_ginsburg_2016",
+      "relative_path": "originals/portraits/ruth_bader_ginsburg_2016.jpg",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Ruth_Bader_Ginsburg_2016_portrait.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/Ruth_Bader_Ginsburg_2016_portrait.jpg/960px-Ruth_Bader_Ginsburg_2016_portrait.jpg",
+      "original_image_url": "https://upload.wikimedia.org/wikipedia/commons/7/76/Ruth_Bader_Ginsburg_2016_portrait.jpg",
+      "creator": "Supreme Court of the United States / Steve Petteway",
+      "license": "Public domain",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-SCOTUS",
+      "declared_license_family": "Public domain (US government)",
+      "sha256": "5163ca902d0d7d12e78e5f2af88ed8e0d4208c095062eceda6274b522527e0ca",
+      "width": 960,
+      "height": 1200,
+      "bytes": 236622,
+      "format": "JPEG",
+      "subject_id": "ruth_bader_ginsburg",
+      "subject_identification": "Named in the source file description; not inferred by a face recognizer.",
+      "description": "Real photograph of Ruth Bader Ginsburg; Ruth Bader Ginsburg 2016 portrait.jpg",
+      "tags": [
+        "portrait",
+        "glasses",
+        "eyewear",
+        "older_adult",
+        "thick_frame_glasses"
+      ],
+      "kind": "original_photograph",
+      "downloaded_at": "2026-11-28",
+      "rendition": "Provider-rendered960px-wide Wikimedia thumbnail; no local image transformation.",
+      "attribution_required": false,
+      "release_constraints": "No endorsement or model release is asserted. Preserve source attribution; NASA insignia and personality rights remain separate from photo copyright.",
+      "source_metadata": {
+        "ImageDescription": "Ruth Bader Ginsburg  2016 portrait",
+        "Artist": "Supreme Court of the United States, Photographer: Steve Petteway  [1]",
+        "Credit": "Supreme Court of the United States   ( Source 2 ) \n \n https://web.archive.org/web/20200428233849/https://www.supremecourthistory.org/history-of-the-court/the-current-court/justice-ruth-bader-ginsburg/",
+        "LicenseShortName": "Public domain",
+        "Copyrighted": "False",
+        "UsageTerms": "Public domain",
+        "AttributionRequired": "false",
+        "Restrictions": ""
+      },
+      "visually_reviewed": true,
+      "visual_review_note": "Reviewed in contact sheet; tags describe the photograph, not classifier ground truth."
+    },
+    {
+      "id": "eileen_collins_pilot_1995",
+      "relative_path": "originals/portraits/eileen_collins_pilot_1995.jpg",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Astronaut_Eileen_Collins_at_the_Pilot%27s_Station_on_Shuttle_Discovery.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/Astronaut_Eileen_Collins_at_the_Pilot%27s_Station_on_Shuttle_Discovery.jpg/960px-Astronaut_Eileen_Collins_at_the_Pilot%27s_Station_on_Shuttle_Discovery.jpg",
+      "original_image_url": "https://upload.wikimedia.org/wikipedia/commons/6/6b/Astronaut_Eileen_Collins_at_the_Pilot%27s_Station_on_Shuttle_Discovery.jpg",
+      "creator": "NASA",
+      "license": "Public domain",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-NASA",
+      "declared_license_family": "Public domain (US government)",
+      "sha256": "2256165b7b7dd5161841070ec7f5687253508c5707846a4780d94d4875117afc",
+      "width": 960,
+      "height": 630,
+      "bytes": 179468,
+      "format": "JPEG",
+      "subject_id": "eileen_collins",
+      "subject_identification": "Named in the source file description; not inferred by a face recognizer.",
+      "description": "Real photograph of Eileen Collins; Astronaut Eileen Collins at the Pilot's Station on Shuttle Discovery.jpg",
+      "tags": [
+        "same_identity_pair",
+        "natural_scene",
+        "cockpit",
+        "pose_challenge",
+        "three_quarter",
+        "head_turn",
+        "environmental_occlusion"
+      ],
+      "kind": "original_photograph",
+      "downloaded_at": "2026-11-28",
+      "rendition": "Provider-rendered960px-wide Wikimedia thumbnail; no local image transformation.",
+      "attribution_required": false,
+      "release_constraints": "No endorsement or model release is asserted. Preserve source attribution; NASA insignia and personality rights remain separate from photo copyright.",
+      "source_metadata": {
+        "ImageDescription": "In this Feb. 3, 1995, image taken onboard space shuttle Discovery on flight day one of the STS-63 mission, astronaut Eileen M. Collins -- the first woman to pilot the shuttle -- is at the pilot's station during a \"hotfiring\" procedure prior to rendezvous with the Russian Mir Space Station.",
+        "Artist": "NASA astronaut",
+        "Credit": "Feb. 3, 1995, Astronaut Eileen Collins at the Pilot's Station on Shuttle Discovery",
+        "LicenseShortName": "Public domain",
+        "Copyrighted": "False",
+        "UsageTerms": "Public domain",
+        "AttributionRequired": "false",
+        "Restrictions": ""
+      },
+      "visually_reviewed": true,
+      "visual_review_note": "Reviewed in contact sheet; tags describe the photograph, not classifier ground truth."
+    },
+    {
+      "id": "buzz_aldrin_lunar_module",
+      "relative_path": "originals/scenes/buzz_aldrin_lunar_module.jpg",
+      "source_page": "https://www.nasa.gov/image-article/astronaut-buzz-aldrin-apollo-11-lunar-module/",
+      "image_url": "https://www.nasa.gov/wp-content/uploads/2023/03/9460194568_b8f0110e97_o.jpg?w=1280",
+      "creator": "NASA / Neil A. Armstrong",
+      "license": "Public domain (U.S. federal government work)",
+      "license_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "sha256": "c048102c64435cbafb9513018d07ac914a93aff1faf91bc23722ff35e3e0c976",
+      "width": 1041,
+      "height": 833,
+      "description": "Real photograph of Buzz Aldrin inside the Apollo11 lunar module, taken by Neil Armstrong before landing.",
+      "tags": [
+        "natural_scene",
+        "pose_challenge",
+        "spacecraft",
+        "real_photograph",
+        "frontal",
+        "occlusion",
+        "headset",
+        "mixed_lighting"
+      ],
+      "subject_id": "buzz_aldrin",
+      "source_identification": "Person and photographer are named in NASA source caption.",
+      "retrieved_on": "2026-11-28",
+      "visually_reviewed": true,
+      "expected_visible_faces": 1
+    },
+    {
+      "id": "woman_profile_quinn",
+      "relative_path": "originals/scenes/woman_profile_quinn.jpg",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Woman_in_profile_(2149348370).jpg",
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/03/Woman_in_profile_%282149348370%29.jpg/960px-Woman_in_profile_%282149348370%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+      "creator": "Quinn Dombrowski",
+      "license": "CC BY-SA 2.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
+      "sha256": "ab0c5937b3998d89f6daebc99753189bd0ecb3796cbac478b56230695d0bdcfd",
+      "width": 960,
+      "height": 640,
+      "description": "Real candid profile photograph, credited to Quinn Dombrowski by the source.",
+      "tags": [
+        "portrait",
+        "profile",
+        "natural_scene",
+        "single_face",
+        "nonfrontal",
+        "eyes_closed",
+        "open_mouth",
+        "hard_shadows",
+        "strong_sunlight"
+      ],
+      "retrieved_on": "2026-11-28",
+      "rights_notes": "Keep attribution and the CC BY-SA2.0 license with this photo and any distributed adaptations.",
+      "visually_reviewed": true
+    },
+    {
+      "id": "iss131_four_women",
+      "relative_path": "originals/scenes/iss131_four_women.jpg",
+      "source_page": "https://commons.wikimedia.org/wiki/File:STS-131_ISS-23_Four_Astronauts.jpg",
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/STS-131_ISS-23_Four_Astronauts.jpg/1280px-STS-131_ISS-23_Four_Astronauts.jpg",
+      "original_image_url": "https://upload.wikimedia.org/wikipedia/commons/b/b2/STS-131_ISS-23_Four_Astronauts.jpg",
+      "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/STS-131_ISS-23_Four_Astronauts.jpg/1280px-STS-131_ISS-23_Four_Astronauts.jpg",
+      "creator": "NASA",
+      "license": "Public domain (U.S. federal government work)",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-NASA",
+      "sha256": "ff453aed9be2ca6494c6711337cda3891b75eebdd2637b694edd1bc6c670ec05",
+      "download_sha256": "ff453aed9be2ca6494c6711337cda3891b75eebdd2637b694edd1bc6c670ec05",
+      "width": 1280,
+      "height": 850,
+      "original_dimensions": [
+        4288,
+        2848
+      ],
+      "description": "Four documented astronauts together inside the Zvezda module, with varied hair and pose.",
+      "tags": [
+        "group",
+        "four_people",
+        "same_presentation_group",
+        "female_group_source_documented",
+        "candid",
+        "head_roll",
+        "busy_background"
+      ],
+      "kind": "real_photograph",
+      "retrieved_on": "2026-11-28",
+      "transformations": [
+        "Wikimedia 1280px thumbnail; downloaded bytes retained unchanged"
+      ],
+      "rights_notes": "Source file page explicitly identifies a U.S. government public-domain work. Public-domain copyright status does not imply endorsement or a model release. NASA logo/insignia restrictions remain separate from image copyright.",
+      "source_described_people": 4,
+      "visual_reviewed": true,
+      "expected_visible_faces": 4,
+      "annotation_note": "Human-reviewed visible-person count for corpus coverage; not a guarantee that the detector finds every face."
+    },
+    {
+      "id": "apollo11_three",
+      "relative_path": "originals/scenes/apollo11_three.jpg",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Apollo_11_Crew.jpg",
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/Apollo_11_Crew.jpg/1280px-Apollo_11_Crew.jpg",
+      "original_image_url": "https://upload.wikimedia.org/wikipedia/commons/3/3d/Apollo_11_Crew.jpg",
+      "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/Apollo_11_Crew.jpg/1280px-Apollo_11_Crew.jpg",
+      "creator": "NASA",
+      "license": "Public domain (U.S. federal government work)",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-NASA",
+      "sha256": "d990cf865566b071130681c6bda84e39b4edf305edae7c35f3aac9348f6f6a1a",
+      "download_sha256": "d990cf865566b071130681c6bda84e39b4edf305edae7c35f3aac9348f6f6a1a",
+      "width": 1280,
+      "height": 1006,
+      "original_dimensions": [
+        4200,
+        3300
+      ],
+      "description": "Official Apollo 11 crew portrait with three adult subjects and similar flight suits.",
+      "tags": [
+        "group",
+        "three_people",
+        "same_presentation_group",
+        "frontal",
+        "spacesuits"
+      ],
+      "kind": "real_photograph",
+      "retrieved_on": "2026-11-28",
+      "transformations": [
+        "Wikimedia 1280px thumbnail; downloaded bytes retained unchanged"
+      ],
+      "rights_notes": "Source file page explicitly identifies a U.S. government public-domain work. Public-domain copyright status does not imply endorsement or a model release. NASA logo/insignia restrictions remain separate from image copyright.",
+      "source_described_people": 3,
+      "visual_reviewed": true,
+      "expected_visible_faces": 3,
+      "annotation_note": "Human-reviewed visible-person count for corpus coverage; not a guarantee that the detector finds every face."
+    },
+    {
+      "id": "sts107_seven",
+      "relative_path": "originals/scenes/sts107_seven.jpg",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Crew_of_STS-107,_official_photo.jpg",
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/Crew_of_STS-107%2C_official_photo.jpg/1280px-Crew_of_STS-107%2C_official_photo.jpg",
+      "original_image_url": "https://upload.wikimedia.org/wikipedia/commons/0/04/Crew_of_STS-107%2C_official_photo.jpg",
+      "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/Crew_of_STS-107%2C_official_photo.jpg/1280px-Crew_of_STS-107%2C_official_photo.jpg",
+      "creator": "NASA",
+      "license": "Public domain (U.S. federal government work)",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-NASA",
+      "sha256": "b1461d87da53e5ae4a8922086db4b2fd409a86ce74a7a656f78bc1e8f34e2eab",
+      "download_sha256": "b1461d87da53e5ae4a8922086db4b2fd409a86ce74a7a656f78bc1e8f34e2eab",
+      "width": 1280,
+      "height": 1024,
+      "original_dimensions": [
+        4096,
+        3277
+      ],
+      "description": "Official STS-107 crew portrait with seven adults arranged in two rows.",
+      "tags": [
+        "group",
+        "mixed_group",
+        "seven_people",
+        "frontal",
+        "two_rows"
+      ],
+      "kind": "real_photograph",
+      "retrieved_on": "2026-11-28",
+      "transformations": [
+        "Wikimedia 1280px thumbnail; downloaded bytes retained unchanged"
+      ],
+      "rights_notes": "Source file page explicitly identifies a U.S. government public-domain work. Public-domain copyright status does not imply endorsement or a model release. NASA logo/insignia restrictions remain separate from image copyright.",
+      "source_described_people": 7,
+      "visual_reviewed": true,
+      "expected_visible_faces": 7,
+      "annotation_note": "Human-reviewed visible-person count for corpus coverage; not a guarantee that the detector finds every face."
+    },
+    {
+      "id": "iss66_ten",
+      "relative_path": "originals/scenes/iss66_ten.jpg",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Iss066e186031.jpg",
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/Iss066e186031.jpg/1280px-Iss066e186031.jpg",
+      "original_image_url": "https://upload.wikimedia.org/wikipedia/commons/3/31/Iss066e186031.jpg",
+      "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/Iss066e186031.jpg/1280px-Iss066e186031.jpg",
+      "creator": "Kayla Barron",
+      "license": "Public domain (U.S. federal government work)",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-NASA",
+      "sha256": "890c46aae41ac1fcd0f6af67ad10b38649c0adde2e240a612ce951312c94252a",
+      "download_sha256": "890c46aae41ac1fcd0f6af67ad10b38649c0adde2e240a612ce951312c94252a",
+      "width": 1280,
+      "height": 853,
+      "original_dimensions": [
+        5568,
+        3712
+      ],
+      "description": "Ten adults together inside the International Space Station, with several rows and a busy background.",
+      "tags": [
+        "group",
+        "mixed_group",
+        "many_faces",
+        "more_than_eight",
+        "different_scales",
+        "busy_background",
+        "head_roll",
+        "upside_down_face",
+        "partial_face_at_edge"
+      ],
+      "kind": "real_photograph",
+      "retrieved_on": "2026-11-28",
+      "transformations": [
+        "Wikimedia 1280px thumbnail; downloaded bytes retained unchanged"
+      ],
+      "rights_notes": "Source file page explicitly identifies a U.S. government public-domain work. Public-domain copyright status does not imply endorsement or a model release. NASA logo/insignia restrictions remain separate from image copyright.",
+      "source_described_people": 10,
+      "visual_reviewed": true
+    },
+    {
+      "id": "sts131_seven",
+      "relative_path": "originals/scenes/sts131_seven.jpg",
+      "source_page": "https://commons.wikimedia.org/wiki/File:STS-131_Official_Crew_Photo.jpg",
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/38/STS-131_Official_Crew_Photo.jpg/1280px-STS-131_Official_Crew_Photo.jpg",
+      "original_image_url": "https://upload.wikimedia.org/wikipedia/commons/3/38/STS-131_Official_Crew_Photo.jpg",
+      "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/38/STS-131_Official_Crew_Photo.jpg/1280px-STS-131_Official_Crew_Photo.jpg",
+      "creator": "NASA",
+      "license": "Public domain (U.S. federal government work)",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-NASA",
+      "sha256": "4421bd0cce7635057176fcca6acf61d78f6a6864d026f28ba2a7cebd204f5cf9",
+      "download_sha256": "4421bd0cce7635057176fcca6acf61d78f6a6864d026f28ba2a7cebd204f5cf9",
+      "width": 1280,
+      "height": 1024,
+      "original_dimensions": [
+        4000,
+        3200
+      ],
+      "description": "Seven adults in a training portrait with seated and standing rows and varied hairstyles.",
+      "tags": [
+        "group",
+        "mixed_group",
+        "seven_people",
+        "different_scales",
+        "two_rows"
+      ],
+      "kind": "real_photograph",
+      "retrieved_on": "2026-11-28",
+      "transformations": [
+        "Wikimedia 1280px thumbnail; downloaded bytes retained unchanged"
+      ],
+      "rights_notes": "Source file page explicitly identifies a U.S. government public-domain work. Public-domain copyright status does not imply endorsement or a model release. NASA logo/insignia restrictions remain separate from image copyright.",
+      "source_described_people": 7,
+      "visual_reviewed": true,
+      "expected_visible_faces": 7,
+      "annotation_note": "Human-reviewed visible-person count for corpus coverage; not a guarantee that the detector finds every face."
+    },
+    {
+      "id": "iss47_dinner",
+      "relative_path": "originals/scenes/iss47_dinner.jpg",
+      "source_page": "https://commons.wikimedia.org/wiki/File:ISS-47_Crew_eating_dinner_inside_the_Unity_module.jpg",
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/ISS-47_Crew_eating_dinner_inside_the_Unity_module.jpg/1280px-ISS-47_Crew_eating_dinner_inside_the_Unity_module.jpg",
+      "original_image_url": "https://upload.wikimedia.org/wikipedia/commons/f/f9/ISS-47_Crew_eating_dinner_inside_the_Unity_module.jpg",
+      "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/ISS-47_Crew_eating_dinner_inside_the_Unity_module.jpg/1280px-ISS-47_Crew_eating_dinner_inside_the_Unity_module.jpg",
+      "creator": "NASA",
+      "license": "Public domain (U.S. federal government work)",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-NASA",
+      "sha256": "5e4385a778f090920b53c9adbf0fe885082b88fc57af2e9d21ee88b33fa538dc",
+      "download_sha256": "5e4385a778f090920b53c9adbf0fe885082b88fc57af2e9d21ee88b33fa538dc",
+      "width": 1280,
+      "height": 852,
+      "original_dimensions": [
+        4928,
+        3280
+      ],
+      "description": "Three adult crew members at a meal in a crowded interior, with varied face directions.",
+      "tags": [
+        "group",
+        "candid",
+        "different_scales",
+        "busy_background",
+        "indoor_light",
+        "mouth_expression",
+        "open_mouth"
+      ],
+      "kind": "real_photograph",
+      "retrieved_on": "2026-11-28",
+      "transformations": [
+        "Wikimedia 1280px thumbnail; downloaded bytes retained unchanged"
+      ],
+      "rights_notes": "Source file page explicitly identifies a U.S. government public-domain work. Public-domain copyright status does not imply endorsement or a model release. NASA logo/insignia restrictions remain separate from image copyright.",
+      "source_described_people": 3,
+      "visual_reviewed": true,
+      "expected_visible_faces": 3,
+      "annotation_note": "Human-reviewed visible-person count for corpus coverage; not a guarantee that the detector finds every face."
+    },
+    {
+      "id": "nasa1996_fortyfour",
+      "relative_path": "originals/scenes/nasa1996_fortyfour.jpg",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Nasa_astronaut_class_of_1996.jpg",
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Nasa_astronaut_class_of_1996.jpg/1280px-Nasa_astronaut_class_of_1996.jpg",
+      "original_image_url": "https://upload.wikimedia.org/wikipedia/commons/9/9a/Nasa_astronaut_class_of_1996.jpg",
+      "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Nasa_astronaut_class_of_1996.jpg/1280px-Nasa_astronaut_class_of_1996.jpg",
+      "creator": "NASA",
+      "license": "Public domain (U.S. federal government work)",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-NASA",
+      "sha256": "1e7913b68231140353b0224db37fc339a15514a3e70c8bb210198e8efd8c1bac",
+      "download_sha256": "1e7913b68231140353b0224db37fc339a15514a3e70c8bb210198e8efd8c1bac",
+      "width": 1280,
+      "height": 869,
+      "original_dimensions": [
+        7918,
+        5376
+      ],
+      "description": "Large formal class portrait documented by NASA as forty-four astronaut candidates.",
+      "tags": [
+        "crowd",
+        "many_faces",
+        "more_than_eight",
+        "small_faces",
+        "mixed_group",
+        "multiple_rows"
+      ],
+      "kind": "real_photograph",
+      "retrieved_on": "2026-11-28",
+      "transformations": [
+        "Wikimedia 1280px thumbnail; downloaded bytes retained unchanged"
+      ],
+      "rights_notes": "Source file page explicitly identifies a U.S. government public-domain work. Public-domain copyright status does not imply endorsement or a model release. NASA logo/insignia restrictions remain separate from image copyright.",
+      "source_described_people": 44,
+      "visual_reviewed": true
+    },
+    {
+      "id": "obamas_walking_dod",
+      "relative_path": "originals/scenes/obamas_walking_dod.jpg",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Barack_and_Michelle_Obama_on_July_4,_2009.jpg",
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Barack_and_Michelle_Obama_on_July_4%2C_2009.jpg/1280px-Barack_and_Michelle_Obama_on_July_4%2C_2009.jpg",
+      "original_image_url": "https://upload.wikimedia.org/wikipedia/commons/a/a2/Barack_and_Michelle_Obama_on_July_4%2C_2009.jpg",
+      "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Barack_and_Michelle_Obama_on_July_4%2C_2009.jpg/1280px-Barack_and_Michelle_Obama_on_July_4%2C_2009.jpg",
+      "creator": "Elaine Wilson",
+      "license": "Public domain (U.S. federal government work)",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-Military",
+      "sha256": "99b21f78b628afa20215648bf925736982553e20fc629110424113491aca7837",
+      "download_sha256": "99b21f78b628afa20215648bf925736982553e20fc629110424113491aca7837",
+      "width": 1280,
+      "height": 853,
+      "original_dimensions": [
+        1460,
+        973
+      ],
+      "description": "Documented Barack and Michelle Obama walking outdoors at an Independence Day event.",
+      "tags": [
+        "pair",
+        "mixed_group",
+        "candid",
+        "outdoor",
+        "three_quarter",
+        "different_scales"
+      ],
+      "kind": "real_photograph",
+      "retrieved_on": "2026-11-28",
+      "transformations": [
+        "Wikimedia 1280px thumbnail; downloaded bytes retained unchanged"
+      ],
+      "rights_notes": "Source file page explicitly identifies a U.S. government public-domain work. Public-domain copyright status does not imply endorsement or a model release.",
+      "subjects_documented_by_source": [
+        "barack_obama",
+        "michelle_obama"
+      ],
+      "visual_reviewed": true,
+      "expected_visible_faces": 2,
+      "annotation_note": "Human-reviewed visible-person count for corpus coverage; not a guarantee that the detector finds every face."
+    },
+    {
+      "id": "mercury7_helmets",
+      "relative_path": "originals/scenes/mercury7_helmets.jpg",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Original_7_Astronauts_in_Spacesuits_-_GPN-2000-001293.jpg",
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f7/Original_7_Astronauts_in_Spacesuits_-_GPN-2000-001293.jpg/1280px-Original_7_Astronauts_in_Spacesuits_-_GPN-2000-001293.jpg",
+      "original_image_url": "https://upload.wikimedia.org/wikipedia/commons/f/f7/Original_7_Astronauts_in_Spacesuits_-_GPN-2000-001293.jpg",
+      "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f7/Original_7_Astronauts_in_Spacesuits_-_GPN-2000-001293.jpg/1280px-Original_7_Astronauts_in_Spacesuits_-_GPN-2000-001293.jpg",
+      "creator": "NASA",
+      "license": "Public domain (U.S. federal government work)",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-NASA",
+      "sha256": "fc9ddbaa3947e304b44b0fc66594105fa6c762e436e0af05a974fe670dfd9d81",
+      "download_sha256": "fc9ddbaa3947e304b44b0fc66594105fa6c762e436e0af05a974fe670dfd9d81",
+      "width": 1280,
+      "height": 1640,
+      "original_dimensions": [
+        2341,
+        3000
+      ],
+      "description": "Historical full-length portrait of seven adults wearing Mercury helmets and pressure suits.",
+      "tags": [
+        "group",
+        "seven_people",
+        "same_presentation_group",
+        "helmets",
+        "small_faces",
+        "historic_scan",
+        "full_length"
+      ],
+      "kind": "real_photograph",
+      "retrieved_on": "2026-11-28",
+      "transformations": [
+        "Wikimedia 1280px thumbnail; downloaded bytes retained unchanged"
+      ],
+      "rights_notes": "Source file page explicitly identifies a U.S. government public-domain work. Public-domain copyright status does not imply endorsement or a model release. NASA logo/insignia restrictions remain separate from image copyright.",
+      "source_described_people": 7,
+      "visual_reviewed": true,
+      "expected_visible_faces": 7,
+      "annotation_note": "Human-reviewed visible-person count for corpus coverage; not a guarantee that the detector finds every face."
+    },
+    {
+      "id": "sts107_inflight",
+      "relative_path": "originals/scenes/sts107_inflight.jpg",
+      "source_page": "https://commons.wikimedia.org/wiki/File:STS-107_crew_in_orbit.jpg",
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/STS-107_crew_in_orbit.jpg/1280px-STS-107_crew_in_orbit.jpg",
+      "original_image_url": "https://upload.wikimedia.org/wikipedia/commons/5/5d/STS-107_crew_in_orbit.jpg",
+      "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/STS-107_crew_in_orbit.jpg/1280px-STS-107_crew_in_orbit.jpg",
+      "creator": "Not known (and will likely never be known), but as it was taken during the mission and ultimately recovered by NASA, it is in the public domain.",
+      "license": "Public domain (U.S. federal government work)",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-NASA",
+      "sha256": "074d224e257c9910ba608f3eba616a240e9f885875bafa2f1cd9c8fdd3e0f7c9",
+      "download_sha256": "074d224e257c9910ba608f3eba616a240e9f885875bafa2f1cd9c8fdd3e0f7c9",
+      "width": 1280,
+      "height": 1280,
+      "original_dimensions": [
+        4096,
+        4096
+      ],
+      "description": "STS-107 crew arranged at varied angles inside a confined spacecraft.",
+      "tags": [
+        "group",
+        "mixed_group",
+        "seven_people",
+        "candid",
+        "head_roll",
+        "different_scales",
+        "busy_background"
+      ],
+      "kind": "real_photograph",
+      "retrieved_on": "2026-11-28",
+      "transformations": [
+        "Wikimedia 1280px thumbnail; downloaded bytes retained unchanged"
+      ],
+      "rights_notes": "Source file page explicitly identifies a U.S. government public-domain work. Public-domain copyright status does not imply endorsement or a model release. NASA logo/insignia restrictions remain separate from image copyright.",
+      "source_described_people": 7,
+      "visual_reviewed": true,
+      "expected_visible_faces": 7,
+      "annotation_note": "Human-reviewed visible-person count for corpus coverage; not a guarantee that the detector finds every face."
+    },
+    {
+      "id": "blue_marble_no_face",
+      "relative_path": "originals/scenes/blue_marble_no_face.jpg",
+      "source_page": "https://commons.wikimedia.org/wiki/File:The_Blue_Marble,_AS17-148-22727.jpg",
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/The_Blue_Marble%2C_AS17-148-22727.jpg/1280px-The_Blue_Marble%2C_AS17-148-22727.jpg",
+      "original_image_url": "https://upload.wikimedia.org/wikipedia/commons/7/70/The_Blue_Marble%2C_AS17-148-22727.jpg",
+      "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/The_Blue_Marble%2C_AS17-148-22727.jpg/1280px-The_Blue_Marble%2C_AS17-148-22727.jpg",
+      "creator": "Harrison Schmitt / Apollo 17; NASA",
+      "license": "Public domain (U.S. federal government work)",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-NASA",
+      "sha256": "58a91d0f81aff130d07a2ecfa3175407d195a48865b75dece4eb4ec271a11b56",
+      "download_sha256": "58a91d0f81aff130d07a2ecfa3175407d195a48865b75dece4eb4ec271a11b56",
+      "width": 1280,
+      "height": 1280,
+      "original_dimensions": [
+        6750,
+        6750
+      ],
+      "description": "Apollo 17 photograph of Earth against black space, used as a real-photo no-face negative.",
+      "tags": [
+        "no_face",
+        "negative_control",
+        "real_photograph",
+        "space",
+        "texture"
+      ],
+      "kind": "real_photograph",
+      "retrieved_on": "2026-11-28",
+      "transformations": [
+        "Wikimedia 1280px thumbnail; downloaded bytes retained unchanged"
+      ],
+      "source_edit_notes": "The Commons source identifies this scan as retouched: defects removed and noise reduction. It remains a real Apollo 17 photograph, not generated art.",
+      "expected_visible_faces": 0,
+      "visual_reviewed": true,
+      "rights_notes": "Commons file page explicitly marks this NASA photograph as public domain. NASA logo/insignia restrictions remain separate from copyright.",
+      "annotation_note": "Human-reviewed Earth-only image: no visible human face."
+    }
+  ],
+  "cases": [
+    {
+      "id": "original_barack_obama_2009",
+      "kind": "original",
+      "target": "originals/portraits/barack_obama_2009.jpg",
+      "references": [
+        "originals/portraits/barack_obama_2012.jpg"
+      ],
+      "source_ids": [
+        "barack_obama_2009"
+      ],
+      "description": "Real photograph of Barack Obama; Official portrait of Barack Obama.jpg",
+      "tags": [
+        "portrait",
+        "same_identity_pair",
+        "frontal",
+        "smile",
+        "closed_mouth"
+      ],
+      "expected": {
+        "face_count": 1
+      },
+      "sha256": "19ec613e6831dd0c285b907f4cf1be13a654f8ac237435146320ec3dcc42cd45",
+      "width": 1916,
+      "height": 2608
+    },
+    {
+      "id": "original_barack_obama_2012",
+      "kind": "original",
+      "target": "originals/portraits/barack_obama_2012.jpg",
+      "references": [
+        "originals/portraits/michelle_obama_2013.jpg"
+      ],
+      "source_ids": [
+        "barack_obama_2012"
+      ],
+      "description": "Real photograph of Barack Obama; President Barack Obama.jpg",
+      "tags": [
+        "portrait",
+        "same_identity_pair",
+        "frontal",
+        "smile",
+        "teeth"
+      ],
+      "expected": {
+        "face_count": 1
+      },
+      "sha256": "744dd848fbb0584229169e01c4944664957c62495fb9e8af514a088ebca43e19",
+      "width": 2687,
+      "height": 3356
+    },
+    {
+      "id": "original_michelle_obama_2009",
+      "kind": "original",
+      "target": "originals/portraits/michelle_obama_2009.jpg",
+      "references": [
+        "originals/portraits/barack_obama_2012.jpg"
+      ],
+      "source_ids": [
+        "michelle_obama_2009"
+      ],
+      "description": "Real photograph of Michelle Obama; Michelle Obama official portrait.jpg",
+      "tags": [
+        "portrait",
+        "same_identity_pair",
+        "frontal",
+        "smile",
+        "full_body",
+        "background_portrait_art",
+        "background_artwork_face",
+        "full_body",
+        "false_positive_challenge"
+      ],
+      "expected": {
+        "face_count": 1
+      },
+      "sha256": "3a3d498af7266c2c5d8d3885b0ee0a142e93ca4dbc20e2454f0a324573abfbec",
+      "width": 2222,
+      "height": 3332
+    },
+    {
+      "id": "original_michelle_obama_2013",
+      "kind": "original",
+      "target": "originals/portraits/michelle_obama_2013.jpg",
+      "references": [
+        "originals/portraits/barack_obama_2012.jpg"
+      ],
+      "source_ids": [
+        "michelle_obama_2013"
+      ],
+      "description": "Real photograph of Michelle Obama; Michelle Obama 2013 official portrait.jpg",
+      "tags": [
+        "portrait",
+        "same_identity_pair",
+        "frontal",
+        "smile",
+        "hair_change"
+      ],
+      "expected": {
+        "face_count": 1
+      },
+      "sha256": "10018d8c75a1ae9bec4a1e9d498059efde8667e9ac396a8adacf27a738205916",
+      "width": 960,
+      "height": 1445
+    },
+    {
+      "id": "original_eileen_collins_early",
+      "kind": "original",
+      "target": "originals/portraits/eileen_collins_early.jpg",
+      "references": [
+        "originals/portraits/barack_obama_2012.jpg"
+      ],
+      "source_ids": [
+        "eileen_collins_early"
+      ],
+      "description": "Real photograph of Eileen Collins; Eileen Collins, early NASA portrait.jpg",
+      "tags": [
+        "portrait",
+        "same_identity_pair",
+        "smile",
+        "teeth"
+      ],
+      "expected": {
+        "face_count": 1
+      },
+      "sha256": "4a44110fc5edd1c8cab491f02fc85964350727b6a67e66ffd59a6ede6e4814be",
+      "width": 960,
+      "height": 1215
+    },
+    {
+      "id": "original_eileen_collins_commander",
+      "kind": "original",
+      "target": "originals/portraits/eileen_collins_commander.jpg",
+      "references": [
+        "originals/portraits/barack_obama_2012.jpg"
+      ],
+      "source_ids": [
+        "eileen_collins_commander"
+      ],
+      "description": "Real photograph of Eileen Collins; Commander Eileen Collins - GPN-2000-001177.jpg",
+      "tags": [
+        "portrait",
+        "same_identity_pair"
+      ],
+      "expected": {
+        "face_count": 1
+      },
+      "sha256": "86ff4d14156df3fa52e8fc101a11c1efa110bbcac79955533c64aeb7cc87e901",
+      "width": 960,
+      "height": 1200
+    },
+    {
+      "id": "original_donald_pettit_2024",
+      "kind": "original",
+      "target": "originals/portraits/donald_pettit_2024.jpg",
+      "references": [
+        "originals/portraits/barack_obama_2012.jpg"
+      ],
+      "source_ids": [
+        "donald_pettit_2024"
+      ],
+      "description": "Real photograph of Donald Pettit; Astronaut Don Pettit takes a break and poses for a portrait (iss072e188983).jpg",
+      "tags": [
+        "portrait",
+        "same_identity_pair",
+        "aging",
+        "natural_scene",
+        "full_body",
+        "cap",
+        "busy_background",
+        "small_face_in_scene"
+      ],
+      "expected": {
+        "face_count": 1
+      },
+      "sha256": "903e08a309ede8f7c690622ac39feca3942853d535876b6ed4f9e02be921bb2c",
+      "width": 960,
+      "height": 640
+    },
+    {
+      "id": "original_donald_pettit_2002",
+      "kind": "original",
+      "target": "originals/portraits/donald_pettit_2002.jpg",
+      "references": [
+        "originals/portraits/barack_obama_2012.jpg"
+      ],
+      "source_ids": [
+        "donald_pettit_2002"
+      ],
+      "description": "Real NASA photograph of Donald Pettit",
+      "tags": [
+        "portrait",
+        "same_identity_pair"
+      ],
+      "expected": {
+        "face_count": 1
+      },
+      "sha256": "7b5ca8def008c87b356b484642238bc9982a9e3ce583b7c340cf0469556880c8",
+      "width": 3256,
+      "height": 4072
+    },
+    {
+      "id": "original_chris_hadfield_1996",
+      "kind": "original",
+      "target": "originals/portraits/chris_hadfield_1996.jpg",
+      "references": [
+        "originals/portraits/barack_obama_2012.jpg"
+      ],
+      "source_ids": [
+        "chris_hadfield_1996"
+      ],
+      "description": "Real NASA photograph of Chris Hadfield",
+      "tags": [
+        "portrait",
+        "moustache",
+        "same_identity_pair"
+      ],
+      "expected": {
+        "face_count": 1
+      },
+      "sha256": "193f0630a5d6b0da75c199257cd6b19444aa7b47479828b66da998d6353ade07",
+      "width": 3624,
+      "height": 4530
+    },
+    {
+      "id": "original_chris_hadfield_2011",
+      "kind": "original",
+      "target": "originals/portraits/chris_hadfield_2011.jpg",
+      "references": [
+        "originals/portraits/barack_obama_2012.jpg"
+      ],
+      "source_ids": [
+        "chris_hadfield_2011"
+      ],
+      "description": "Real NASA photograph of Chris Hadfield",
+      "tags": [
+        "portrait",
+        "moustache",
+        "same_identity_pair"
+      ],
+      "expected": {
+        "face_count": 1
+      },
+      "sha256": "3e2cb7af68718522d46e30185a5c05e0ee867d726180ef697f8b2a7907cd07a9",
+      "width": 500,
+      "height": 625
+    },
+    {
+      "id": "original_ruth_bader_ginsburg_2016",
+      "kind": "original",
+      "target": "originals/portraits/ruth_bader_ginsburg_2016.jpg",
+      "references": [
+        "originals/portraits/barack_obama_2012.jpg"
+      ],
+      "source_ids": [
+        "ruth_bader_ginsburg_2016"
+      ],
+      "description": "Real photograph of Ruth Bader Ginsburg; Ruth Bader Ginsburg 2016 portrait.jpg",
+      "tags": [
+        "portrait",
+        "glasses",
+        "eyewear",
+        "older_adult",
+        "thick_frame_glasses"
+      ],
+      "expected": {
+        "face_count": 1
+      },
+      "sha256": "5163ca902d0d7d12e78e5f2af88ed8e0d4208c095062eceda6274b522527e0ca",
+      "width": 960,
+      "height": 1200
+    },
+    {
+      "id": "original_eileen_collins_pilot_1995",
+      "kind": "original",
+      "target": "originals/portraits/eileen_collins_pilot_1995.jpg",
+      "references": [
+        "originals/portraits/barack_obama_2012.jpg"
+      ],
+      "source_ids": [
+        "eileen_collins_pilot_1995"
+      ],
+      "description": "Real photograph of Eileen Collins; Astronaut Eileen Collins at the Pilot's Station on Shuttle Discovery.jpg",
+      "tags": [
+        "same_identity_pair",
+        "natural_scene",
+        "cockpit",
+        "pose_challenge",
+        "three_quarter",
+        "head_turn",
+        "environmental_occlusion"
+      ],
+      "expected": {},
+      "sha256": "2256165b7b7dd5161841070ec7f5687253508c5707846a4780d94d4875117afc",
+      "width": 960,
+      "height": 630
+    },
+    {
+      "id": "original_buzz_aldrin_lunar_module",
+      "kind": "original",
+      "target": "originals/scenes/buzz_aldrin_lunar_module.jpg",
+      "references": [
+        "originals/portraits/barack_obama_2012.jpg"
+      ],
+      "source_ids": [
+        "buzz_aldrin_lunar_module"
+      ],
+      "description": "Real photograph of Buzz Aldrin inside the Apollo11 lunar module, taken by Neil Armstrong before landing.",
+      "tags": [
+        "natural_scene",
+        "pose_challenge",
+        "spacecraft",
+        "real_photograph",
+        "frontal",
+        "occlusion",
+        "headset",
+        "mixed_lighting"
+      ],
+      "expected": {},
+      "sha256": "c048102c64435cbafb9513018d07ac914a93aff1faf91bc23722ff35e3e0c976",
+      "width": 1041,
+      "height": 833
+    },
+    {
+      "id": "original_woman_profile_quinn",
+      "kind": "original",
+      "target": "originals/scenes/woman_profile_quinn.jpg",
+      "references": [
+        "originals/portraits/barack_obama_2012.jpg"
+      ],
+      "source_ids": [
+        "woman_profile_quinn"
+      ],
+      "description": "Real candid profile photograph, credited to Quinn Dombrowski by the source.",
+      "tags": [
+        "portrait",
+        "profile",
+        "natural_scene",
+        "single_face",
+        "nonfrontal",
+        "eyes_closed",
+        "open_mouth",
+        "hard_shadows",
+        "strong_sunlight"
+      ],
+      "expected": {
+        "face_count": 1
+      },
+      "sha256": "ab0c5937b3998d89f6daebc99753189bd0ecb3796cbac478b56230695d0bdcfd",
+      "width": 960,
+      "height": 640
+    },
+    {
+      "id": "original_iss131_four_women",
+      "kind": "original",
+      "target": "originals/scenes/iss131_four_women.jpg",
+      "references": [
+        "originals/portraits/barack_obama_2012.jpg"
+      ],
+      "source_ids": [
+        "iss131_four_women"
+      ],
+      "description": "Four documented astronauts together inside the Zvezda module, with varied hair and pose.",
+      "tags": [
+        "group",
+        "four_people",
+        "same_presentation_group",
+        "female_group_source_documented",
+        "candid",
+        "head_roll",
+        "busy_background"
+      ],
+      "expected": {},
+      "sha256": "ff453aed9be2ca6494c6711337cda3891b75eebdd2637b694edd1bc6c670ec05",
+      "width": 1280,
+      "height": 850
+    },
+    {
+      "id": "original_apollo11_three",
+      "kind": "original",
+      "target": "originals/scenes/apollo11_three.jpg",
+      "references": [
+        "originals/portraits/barack_obama_2012.jpg"
+      ],
+      "source_ids": [
+        "apollo11_three"
+      ],
+      "description": "Official Apollo 11 crew portrait with three adult subjects and similar flight suits.",
+      "tags": [
+        "group",
+        "three_people",
+        "same_presentation_group",
+        "frontal",
+        "spacesuits"
+      ],
+      "expected": {},
+      "sha256": "d990cf865566b071130681c6bda84e39b4edf305edae7c35f3aac9348f6f6a1a",
+      "width": 1280,
+      "height": 1006
+    },
+    {
+      "id": "original_sts107_seven",
+      "kind": "original",
+      "target": "originals/scenes/sts107_seven.jpg",
+      "references": [
+        "originals/portraits/barack_obama_2012.jpg"
+      ],
+      "source_ids": [
+        "sts107_seven"
+      ],
+      "description": "Official STS-107 crew portrait with seven adults arranged in two rows.",
+      "tags": [
+        "group",
+        "mixed_group",
+        "seven_people",
+        "frontal",
+        "two_rows"
+      ],
+      "expected": {},
+      "sha256": "b1461d87da53e5ae4a8922086db4b2fd409a86ce74a7a656f78bc1e8f34e2eab",
+      "width": 1280,
+      "height": 1024
+    },
+    {
+      "id": "original_iss66_ten",
+      "kind": "original",
+      "target": "originals/scenes/iss66_ten.jpg",
+      "references": [
+        "originals/portraits/barack_obama_2012.jpg"
+      ],
+      "source_ids": [
+        "iss66_ten"
+      ],
+      "description": "Ten adults together inside the International Space Station, with several rows and a busy background.",
+      "tags": [
+        "group",
+        "mixed_group",
+        "many_faces",
+        "more_than_eight",
+        "different_scales",
+        "busy_background",
+        "head_roll",
+        "upside_down_face",
+        "partial_face_at_edge"
+      ],
+      "expected": {},
+      "sha256": "890c46aae41ac1fcd0f6af67ad10b38649c0adde2e240a612ce951312c94252a",
+      "width": 1280,
+      "height": 853
+    },
+    {
+      "id": "original_sts131_seven",
+      "kind": "original",
+      "target": "originals/scenes/sts131_seven.jpg",
+      "references": [
+        "originals/portraits/barack_obama_2012.jpg"
+      ],
+      "source_ids": [
+        "sts131_seven"
+      ],
+      "description": "Seven adults in a training portrait with seated and standing rows and varied hairstyles.",
+      "tags": [
+        "group",
+        "mixed_group",
+        "seven_people",
+        "different_scales",
+        "two_rows"
+      ],
+      "expected": {},
+      "sha256": "4421bd0cce7635057176fcca6acf61d78f6a6864d026f28ba2a7cebd204f5cf9",
+      "width": 1280,
+      "height": 1024
+    },
+    {
+      "id": "original_iss47_dinner",
+      "kind": "original",
+      "target": "originals/scenes/iss47_dinner.jpg",
+      "references": [
+        "originals/portraits/barack_obama_2012.jpg"
+      ],
+      "source_ids": [
+        "iss47_dinner"
+      ],
+      "description": "Three adult crew members at a meal in a crowded interior, with varied face directions.",
+      "tags": [
+        "group",
+        "candid",
+        "different_scales",
+        "busy_background",
+        "indoor_light",
+        "mouth_expression",
+        "open_mouth"
+      ],
+      "expected": {},
+      "sha256": "5e4385a778f090920b53c9adbf0fe885082b88fc57af2e9d21ee88b33fa538dc",
+      "width": 1280,
+      "height": 852
+    },
+    {
+      "id": "original_nasa1996_fortyfour",
+      "kind": "original",
+      "target": "originals/scenes/nasa1996_fortyfour.jpg",
+      "references": [
+        "originals/portraits/barack_obama_2012.jpg"
+      ],
+      "source_ids": [
+        "nasa1996_fortyfour"
+      ],
+      "description": "Large formal class portrait documented by NASA as forty-four astronaut candidates.",
+      "tags": [
+        "crowd",
+        "many_faces",
+        "more_than_eight",
+        "small_faces",
+        "mixed_group",
+        "multiple_rows"
+      ],
+      "expected": {},
+      "sha256": "1e7913b68231140353b0224db37fc339a15514a3e70c8bb210198e8efd8c1bac",
+      "width": 1280,
+      "height": 869
+    },
+    {
+      "id": "original_obamas_walking_dod",
+      "kind": "original",
+      "target": "originals/scenes/obamas_walking_dod.jpg",
+      "references": [
+        "originals/portraits/barack_obama_2012.jpg"
+      ],
+      "source_ids": [
+        "obamas_walking_dod"
+      ],
+      "description": "Documented Barack and Michelle Obama walking outdoors at an Independence Day event.",
+      "tags": [
+        "pair",
+        "mixed_group",
+        "candid",
+        "outdoor",
+        "three_quarter",
+        "different_scales"
+      ],
+      "expected": {},
+      "sha256": "99b21f78b628afa20215648bf925736982553e20fc629110424113491aca7837",
+      "width": 1280,
+      "height": 853
+    },
+    {
+      "id": "original_mercury7_helmets",
+      "kind": "original",
+      "target": "originals/scenes/mercury7_helmets.jpg",
+      "references": [
+        "originals/portraits/barack_obama_2012.jpg"
+      ],
+      "source_ids": [
+        "mercury7_helmets"
+      ],
+      "description": "Historical full-length portrait of seven adults wearing Mercury helmets and pressure suits.",
+      "tags": [
+        "group",
+        "seven_people",
+        "same_presentation_group",
+        "helmets",
+        "small_faces",
+        "historic_scan",
+        "full_length"
+      ],
+      "expected": {},
+      "sha256": "fc9ddbaa3947e304b44b0fc66594105fa6c762e436e0af05a974fe670dfd9d81",
+      "width": 1280,
+      "height": 1640
+    },
+    {
+      "id": "original_sts107_inflight",
+      "kind": "original",
+      "target": "originals/scenes/sts107_inflight.jpg",
+      "references": [
+        "originals/portraits/barack_obama_2012.jpg"
+      ],
+      "source_ids": [
+        "sts107_inflight"
+      ],
+      "description": "STS-107 crew arranged at varied angles inside a confined spacecraft.",
+      "tags": [
+        "group",
+        "mixed_group",
+        "seven_people",
+        "candid",
+        "head_roll",
+        "different_scales",
+        "busy_background"
+      ],
+      "expected": {},
+      "sha256": "074d224e257c9910ba608f3eba616a240e9f885875bafa2f1cd9c8fdd3e0f7c9",
+      "width": 1280,
+      "height": 1280
+    },
+    {
+      "id": "original_blue_marble_no_face",
+      "kind": "original",
+      "target": "originals/scenes/blue_marble_no_face.jpg",
+      "references": [
+        "originals/portraits/barack_obama_2012.jpg"
+      ],
+      "source_ids": [
+        "blue_marble_no_face"
+      ],
+      "description": "Apollo 17 photograph of Earth against black space, used as a real-photo no-face negative.",
+      "tags": [
+        "no_face",
+        "negative_control",
+        "real_photograph",
+        "space",
+        "texture"
+      ],
+      "expected": {
+        "face_count": 0
+      },
+      "sha256": "58a91d0f81aff130d07a2ecfa3175407d195a48865b75dece4eb4ec271a11b56",
+      "width": 1280,
+      "height": 1280
+    },
+    {
+      "id": "reference_a_crop",
+      "kind": "derived",
+      "target": "cases/references/reference_a_crop.png",
+      "references": [
+        "originals/portraits/barack_obama_2012.jpg"
+      ],
+      "source_ids": [
+        "barack_obama_2012"
+      ],
+      "description": "Reference A: a documented crop and resize of the first original portrait.",
+      "tags": [
+        "frontal",
+        "reference",
+        "single_face"
+      ],
+      "expected": {
+        "face_count": 1
+      },
+      "sha256": "280019bbcdaef3848ae509e8af48c290c0b2ef9e5bd96051fa2be005b07dcc81",
+      "width": 320,
+      "height": 400,
+      "derivation": {
+        "operation": "portrait_crop_pad",
+        "parameters": {
+          "size": [
+            320,
+            400
+          ],
+          "crop": [
+            0.18,
+            0.03,
+            0.82,
+            0.52
+          ]
+        }
+      }
+    },
+    {
+      "id": "reference_b_crop",
+      "kind": "derived",
+      "target": "cases/references/reference_b_crop.png",
+      "references": [
+        "originals/portraits/barack_obama_2012.jpg"
+      ],
+      "source_ids": [
+        "michelle_obama_2013"
+      ],
+      "description": "Reference B: a documented crop and resize of the second original portrait.",
+      "tags": [
+        "frontal",
+        "reference",
+        "single_face"
+      ],
+      "expected": {
+        "face_count": 1
+      },
+      "sha256": "6c20f8efb9e63c51787681dd98aabd36e83d47084fc1c34fe8ad79eb8e37e3e1",
+      "width": 320,
+      "height": 400,
+      "derivation": {
+        "operation": "portrait_crop_pad",
+        "parameters": {
+          "size": [
+            320,
+            400
+          ],
+          "crop": [
+            0.18,
+            0.03,
+            0.82,
+            0.52
+          ]
+        }
+      }
+    },
+    {
+      "id": "mixed_pair_a_b",
+      "kind": "derived",
+      "target": "cases/selection/mixed_pair_a_b.png",
+      "references": [
+        "cases/references/reference_a_crop.png",
+        "cases/references/reference_b_crop.png"
+      ],
+      "source_ids": [
+        "barack_obama_2012",
+        "michelle_obama_2013"
+      ],
+      "description": "Two different real portraits. Select either face explicitly; leave the other unchanged.",
+      "tags": [
+        "group",
+        "mixed_group",
+        "two_faces",
+        "gender_matching",
+        "explicit_selection"
+      ],
+      "expected": {
+        "face_count": 2,
+        "manual_target_index": 1
+      },
+      "sha256": "420b1566e691a588713ca5ccf77eeedc9d0c69e190f1b61ea1c1ad38b2e0c0af",
+      "width": 680,
+      "height": 400,
+      "derivation": {
+        "operation": "side_by_side",
+        "parameters": {
+          "order": [
+            "barack_obama_2012",
+            "michelle_obama_2013"
+          ],
+          "gap": 40
+        }
+      }
+    },
+    {
+      "id": "reordered_pair_b_a",
+      "kind": "derived",
+      "target": "cases/selection/reordered_pair_b_a.png",
+      "references": [
+        "cases/selection/mixed_pair_a_b.png",
+        "cases/references/reference_a_crop.png"
+      ],
+      "source_ids": [
+        "barack_obama_2012",
+        "michelle_obama_2013"
+      ],
+      "description": "The same portraits in reversed positions; identity must follow the person rather than index.",
+      "tags": [
+        "group",
+        "reordered_references",
+        "two_faces"
+      ],
+      "expected": {
+        "face_count": 2,
+        "reference_identity_source": "barack_obama_2012"
+      },
+      "sha256": "1352b0d8af078919a6b870519de060848914136ef43d93de30083b0e8591b09c",
+      "width": 680,
+      "height": 400,
+      "derivation": {
+        "operation": "side_by_side",
+        "parameters": {
+          "order": [
+            "michelle_obama_2013",
+            "barack_obama_2012"
+          ],
+          "gap": 40
+        }
+      }
+    },
+    {
+      "id": "reference_identity_reordered",
+      "kind": "derived",
+      "target": "cases/identity/reference_identity_reordered.png",
+      "references": [
+        "cases/selection/mixed_pair_a_b.png",
+        "cases/selection/reordered_pair_b_a.png"
+      ],
+      "source_ids": [
+        "barack_obama_2012",
+        "michelle_obama_2013"
+      ],
+      "description": "Reference group A/B then B/A, seed face0: aggregate A only, never A plus B.",
+      "tags": [
+        "reordered_references",
+        "identity_consistency"
+      ],
+      "expected": {
+        "face_count": 2,
+        "reference_source_index": 0,
+        "reference_identity_source": "barack_obama_2012"
+      },
+      "sha256": "420b1566e691a588713ca5ccf77eeedc9d0c69e190f1b61ea1c1ad38b2e0c0af",
+      "width": 680,
+      "height": 400,
+      "derivation": {
+        "operation": "identity_reference_fixture",
+        "parameters": {}
+      }
+    },
+    {
+      "id": "reference_identity_unrelated",
+      "kind": "derived",
+      "target": "cases/identity/reference_identity_unrelated.png",
+      "references": [
+        "cases/references/reference_a_crop.png",
+        "cases/references/reference_b_crop.png"
+      ],
+      "source_ids": [
+        "barack_obama_2012",
+        "michelle_obama_2013"
+      ],
+      "description": "References intentionally belong to different documented people. Reject their aggregation.",
+      "tags": [
+        "unrelated_references",
+        "identity_consistency"
+      ],
+      "expected": {
+        "face_count": 1,
+        "reference_set_should_fail": true
+      },
+      "sha256": "6c20f8efb9e63c51787681dd98aabd36e83d47084fc1c34fe8ad79eb8e37e3e1",
+      "width": 320,
+      "height": 400,
+      "derivation": {
+        "operation": "unrelated_reference_fixture",
+        "parameters": {}
+      }
+    },
+    {
+      "id": "same_identity_barack_obama_2009",
+      "kind": "derived",
+      "target": "cases/identity/same_identity_barack_obama_2009.png",
+      "references": [
+        "originals/portraits/barack_obama_2012.jpg",
+        "originals/portraits/barack_obama_2009.jpg"
+      ],
+      "source_ids": [
+        "barack_obama_2012",
+        "barack_obama_2009"
+      ],
+      "description": "Two original photographs of the same source-documented person form a reference set.",
+      "tags": [
+        "same_identity_pair",
+        "identity_consistency"
+      ],
+      "expected": {
+        "face_count": 1,
+        "same_subject_id": "barack_obama"
+      },
+      "sha256": "280019bbcdaef3848ae509e8af48c290c0b2ef9e5bd96051fa2be005b07dcc81",
+      "width": 320,
+      "height": 400,
+      "derivation": {
+        "operation": "same_person_reference_fixture",
+        "parameters": {}
+      }
+    },
+    {
+      "id": "same_identity_michelle_obama_2009",
+      "kind": "derived",
+      "target": "cases/identity/same_identity_michelle_obama_2009.png",
+      "references": [
+        "originals/portraits/michelle_obama_2013.jpg",
+        "originals/portraits/michelle_obama_2009.jpg"
+      ],
+      "source_ids": [
+        "michelle_obama_2013",
+        "michelle_obama_2009"
+      ],
+      "description": "Two original photographs of the same source-documented person form a reference set.",
+      "tags": [
+        "same_identity_pair",
+        "identity_consistency"
+      ],
+      "expected": {
+        "face_count": 1,
+        "same_subject_id": "michelle_obama"
+      },
+      "sha256": "6c20f8efb9e63c51787681dd98aabd36e83d47084fc1c34fe8ad79eb8e37e3e1",
+      "width": 320,
+      "height": 400,
+      "derivation": {
+        "operation": "same_person_reference_fixture",
+        "parameters": {}
+      }
+    },
+    {
+      "id": "ambiguous_same_person_twice",
+      "kind": "derived",
+      "target": "cases/selection/ambiguous_same_person_twice.png",
+      "references": [
+        "cases/references/reference_a_crop.png"
+      ],
+      "source_ids": [
+        "barack_obama_2012"
+      ],
+      "description": "The same real person appears twice. Gender or anchor matching must not silently choose a target.",
+      "tags": [
+        "group",
+        "same_presentation_group",
+        "gender_ambiguity",
+        "duplicate_identity"
+      ],
+      "expected": {
+        "face_count": 2,
+        "automatic_match_should_fail": true
+      },
+      "sha256": "6250d498953add5d8106d48181c4a63fd9317b569b4a18e2ee276a99774bf940",
+      "width": 680,
+      "height": 400,
+      "derivation": {
+        "operation": "duplicate_portrait",
+        "parameters": {
+          "count": 2
+        }
+      }
+    },
+    {
+      "id": "ambiguous_three_faces",
+      "kind": "derived",
+      "target": "cases/selection/ambiguous_three_faces.png",
+      "references": [
+        "cases/references/reference_b_crop.png"
+      ],
+      "source_ids": [
+        "barack_obama_2012",
+        "michelle_obama_2013"
+      ],
+      "description": "Two appearances of reference B surround A; explicit assignment is required for B.",
+      "tags": [
+        "group",
+        "mixed_group",
+        "gender_ambiguity"
+      ],
+      "expected": {
+        "face_count": 3,
+        "automatic_reference_b_should_fail": true
+      },
+      "sha256": "4431222a3a2b4197285ddfedd2cd6f6a3cbba7e5e6405b190a743ed5ba440e74",
+      "width": 1040,
+      "height": 400,
+      "derivation": {
+        "operation": "duplicate_portrait",
+        "parameters": {
+          "order": [
+            "michelle_obama_2013",
+            "barack_obama_2012",
+            "michelle_obama_2013"
+          ]
+        }
+      }
+    },
+    {
+      "id": "six_panels_twelve_faces",
+      "kind": "derived",
+      "target": "cases/pages/six_panels_twelve_faces.png",
+      "references": [
+        "cases/references/reference_a_crop.png",
+        "cases/references/reference_b_crop.png"
+      ],
+      "source_ids": [
+        "barack_obama_2012",
+        "michelle_obama_2013"
+      ],
+      "description": "A page assembled from real portrait photos; this is a controlled panel layout, not an original comic photograph.",
+      "tags": [
+        "repeated_panels",
+        "group",
+        "mixed_group",
+        "more_than_eight",
+        "page_selection"
+      ],
+      "expected": {
+        "face_count": 12,
+        "panel_regions": [
+          [
+            24,
+            24,
+            704,
+            424
+          ],
+          [
+            728,
+            24,
+            1408,
+            424
+          ],
+          [
+            24,
+            448,
+            704,
+            848
+          ],
+          [
+            728,
+            448,
+            1408,
+            848
+          ],
+          [
+            24,
+            872,
+            704,
+            1272
+          ],
+          [
+            728,
+            872,
+            1408,
+            1272
+          ]
+        ],
+        "preserve_original_dimensions": true
+      },
+      "sha256": "028af9aaea33d7a464ef33095b5712d844b82eaba97f3d13cf5d44a20bab2a5e",
+      "width": 1432,
+      "height": 1296,
+      "derivation": {
+        "operation": "panel_grid",
+        "parameters": {
+          "columns": 2,
+          "rows": 3,
+          "gutter": 24
+        }
+      }
+    },
+    {
+      "id": "twelve_panels_twentyfour_faces",
+      "kind": "derived",
+      "target": "cases/pages/twelve_panels_twentyfour_faces.png",
+      "references": [
+        "cases/references/reference_a_crop.png",
+        "cases/references/reference_b_crop.png"
+      ],
+      "source_ids": [
+        "barack_obama_2012",
+        "michelle_obama_2013"
+      ],
+      "description": "A page assembled from real portrait photos; this is a controlled panel layout, not an original comic photograph.",
+      "tags": [
+        "repeated_panels",
+        "group",
+        "mixed_group",
+        "more_than_eight",
+        "page_selection"
+      ],
+      "expected": {
+        "face_count": 24,
+        "panel_regions": [
+          [
+            24,
+            24,
+            704,
+            424
+          ],
+          [
+            728,
+            24,
+            1408,
+            424
+          ],
+          [
+            1432,
+            24,
+            2112,
+            424
+          ],
+          [
+            24,
+            448,
+            704,
+            848
+          ],
+          [
+            728,
+            448,
+            1408,
+            848
+          ],
+          [
+            1432,
+            448,
+            2112,
+            848
+          ],
+          [
+            24,
+            872,
+            704,
+            1272
+          ],
+          [
+            728,
+            872,
+            1408,
+            1272
+          ],
+          [
+            1432,
+            872,
+            2112,
+            1272
+          ],
+          [
+            24,
+            1296,
+            704,
+            1696
+          ],
+          [
+            728,
+            1296,
+            1408,
+            1696
+          ],
+          [
+            1432,
+            1296,
+            2112,
+            1696
+          ]
+        ],
+        "preserve_original_dimensions": true
+      },
+      "sha256": "b3eac8323fde763646efa02730fcec03a7e4b9a50617ff25b2417bd434da3732",
+      "width": 2136,
+      "height": 1720,
+      "derivation": {
+        "operation": "panel_grid",
+        "parameters": {
+          "columns": 3,
+          "rows": 4,
+          "gutter": 24
+        }
+      }
+    },
+    {
+      "id": "tall_page_twelve_faces",
+      "kind": "derived",
+      "target": "cases/pages/tall_page_twelve_faces.png",
+      "references": [
+        "cases/references/reference_a_crop.png",
+        "cases/references/reference_b_crop.png"
+      ],
+      "source_ids": [
+        "barack_obama_2012",
+        "michelle_obama_2013"
+      ],
+      "description": "A page assembled from real portrait photos; this is a controlled panel layout, not an original comic photograph.",
+      "tags": [
+        "repeated_panels",
+        "group",
+        "mixed_group",
+        "more_than_eight",
+        "page_selection"
+      ],
+      "expected": {
+        "face_count": 12,
+        "panel_regions": [
+          [
+            24,
+            24,
+            704,
+            424
+          ],
+          [
+            24,
+            448,
+            704,
+            848
+          ],
+          [
+            24,
+            872,
+            704,
+            1272
+          ],
+          [
+            24,
+            1296,
+            704,
+            1696
+          ],
+          [
+            24,
+            1720,
+            704,
+            2120
+          ],
+          [
+            24,
+            2144,
+            704,
+            2544
+          ]
+        ],
+        "preserve_original_dimensions": true
+      },
+      "sha256": "1060c4311f5991a5f29fcb8c33facb8a9e5fb3b74b69ae63b45f0406e3d0fb72",
+      "width": 728,
+      "height": 2568,
+      "derivation": {
+        "operation": "panel_grid",
+        "parameters": {
+          "columns": 1,
+          "rows": 6,
+          "gutter": 24
+        }
+      }
+    },
+    {
+      "id": "reference_width_96",
+      "kind": "derived",
+      "target": "cases/quality/reference_width_96.png",
+      "references": [
+        "cases/references/reference_b_crop.png"
+      ],
+      "source_ids": [
+        "barack_obama_2012"
+      ],
+      "description": "Real reference portrait downsampled to 96px wide; low-quality references should be reported clearly.",
+      "tags": [
+        "low_resolution",
+        "small_faces",
+        "reference_quality"
+      ],
+      "expected": {},
+      "sha256": "0ee5e26337079f59fc2b25023f7f08420b3cea1f16a5534af44c1ca6d4acfc1d",
+      "width": 96,
+      "height": 120,
+      "derivation": {
+        "operation": "resize",
+        "parameters": {
+          "width": 96
+        }
+      }
+    },
+    {
+      "id": "reference_width_48",
+      "kind": "derived",
+      "target": "cases/quality/reference_width_48.png",
+      "references": [
+        "cases/references/reference_b_crop.png"
+      ],
+      "source_ids": [
+        "barack_obama_2012"
+      ],
+      "description": "Real reference portrait downsampled to 48px wide; low-quality references should be reported clearly.",
+      "tags": [
+        "low_resolution",
+        "small_faces",
+        "reference_quality"
+      ],
+      "expected": {},
+      "sha256": "8984b9331049fdf1674f2ef556b14699e6d265171c069de43dc718e931028216",
+      "width": 48,
+      "height": 60,
+      "derivation": {
+        "operation": "resize",
+        "parameters": {
+          "width": 48
+        }
+      }
+    },
+    {
+      "id": "blur_radius_2",
+      "kind": "derived",
+      "target": "cases/quality/blur_radius_2.png",
+      "references": [
+        "cases/references/reference_b_crop.png"
+      ],
+      "source_ids": [
+        "barack_obama_2012"
+      ],
+      "description": "Controlled Gaussian blur of the real reference portrait.",
+      "tags": [
+        "blur",
+        "reference_quality"
+      ],
+      "expected": {},
+      "sha256": "9f766a124c814669bf8232693bf9338390861636c22d16553572f7c3c4489222",
+      "width": 320,
+      "height": 400,
+      "derivation": {
+        "operation": "gaussian_blur",
+        "parameters": {
+          "radius": 2
+        }
+      }
+    },
+    {
+      "id": "blur_radius_6",
+      "kind": "derived",
+      "target": "cases/quality/blur_radius_6.png",
+      "references": [
+        "cases/references/reference_b_crop.png"
+      ],
+      "source_ids": [
+        "barack_obama_2012"
+      ],
+      "description": "Controlled Gaussian blur of the real reference portrait.",
+      "tags": [
+        "blur",
+        "reference_quality"
+      ],
+      "expected": {},
+      "sha256": "bc79e754ef50be21a0cf9d0c2511264393a2e014576be1a4e8718fec8560731e",
+      "width": 320,
+      "height": 400,
+      "derivation": {
+        "operation": "gaussian_blur",
+        "parameters": {
+          "radius": 6
+        }
+      }
+    },
+    {
+      "id": "brightness_0_25",
+      "kind": "derived",
+      "target": "cases/lighting/brightness_0_25.png",
+      "references": [
+        "cases/references/reference_b_crop.png"
+      ],
+      "source_ids": [
+        "barack_obama_2012"
+      ],
+      "description": "Controlled brightness change of the same photographed face.",
+      "tags": [
+        "low_light",
+        "lighting"
+      ],
+      "expected": {},
+      "sha256": "a7f47c5c786570fdf0bd5090115bb1a4126e900446e8cb05fe49b79a79f7c72c",
+      "width": 320,
+      "height": 400,
+      "derivation": {
+        "operation": "brightness",
+        "parameters": {
+          "factor": 0.25
+        }
+      }
+    },
+    {
+      "id": "brightness_0_5",
+      "kind": "derived",
+      "target": "cases/lighting/brightness_0_5.png",
+      "references": [
+        "cases/references/reference_b_crop.png"
+      ],
+      "source_ids": [
+        "barack_obama_2012"
+      ],
+      "description": "Controlled brightness change of the same photographed face.",
+      "tags": [
+        "low_light",
+        "lighting"
+      ],
+      "expected": {},
+      "sha256": "3de6987a659763d271b25ae99db5542cb822d7640dad77c69fe0462810bbf835",
+      "width": 320,
+      "height": 400,
+      "derivation": {
+        "operation": "brightness",
+        "parameters": {
+          "factor": 0.5
+        }
+      }
+    },
+    {
+      "id": "brightness_1_8",
+      "kind": "derived",
+      "target": "cases/lighting/brightness_1_8.png",
+      "references": [
+        "cases/references/reference_b_crop.png"
+      ],
+      "source_ids": [
+        "barack_obama_2012"
+      ],
+      "description": "Controlled brightness change of the same photographed face.",
+      "tags": [
+        "overexposure",
+        "lighting"
+      ],
+      "expected": {},
+      "sha256": "3f1db90b45c85be34860de13b7f6fb02258623a2e46b7463153379cda0f08f2e",
+      "width": 320,
+      "height": 400,
+      "derivation": {
+        "operation": "brightness",
+        "parameters": {
+          "factor": 1.8
+        }
+      }
+    },
+    {
+      "id": "grayscale_photo",
+      "kind": "derived",
+      "target": "cases/lighting/grayscale_photo.png",
+      "references": [
+        "cases/references/reference_a_crop.png",
+        "cases/references/reference_b_crop.png"
+      ],
+      "source_ids": [
+        "barack_obama_2012",
+        "michelle_obama_2013"
+      ],
+      "description": "Real photographed faces converted to grayscale for monochrome page tests.",
+      "tags": [
+        "grayscale",
+        "two_faces",
+        "group"
+      ],
+      "expected": {
+        "face_count": 2
+      },
+      "sha256": "37b612a16a5259a2c0b7298d5da9d7e618e243a4a7631dbc269032b0588c0037",
+      "width": 680,
+      "height": 400,
+      "derivation": {
+        "operation": "grayscale",
+        "parameters": {}
+      }
+    },
+    {
+      "id": "head_roll_20_degrees",
+      "kind": "derived",
+      "target": "cases/pose/head_roll_20_degrees.png",
+      "references": [
+        "cases/references/reference_b_crop.png"
+      ],
+      "source_ids": [
+        "barack_obama_2012"
+      ],
+      "description": "Whole-photo rotation tests alignment without synthesizing a new pose.",
+      "tags": [
+        "head_roll",
+        "rotation"
+      ],
+      "expected": {},
+      "sha256": "e3d9b6c9308094ec85f17ae6d4bb48263336efc638cff5ed381c8510c80c8e6e",
+      "width": 438,
+      "height": 486,
+      "derivation": {
+        "operation": "rotate",
+        "parameters": {
+          "degrees": 20
+        }
+      }
+    },
+    {
+      "id": "portrait_sideways_90",
+      "kind": "derived",
+      "target": "cases/orientation/portrait_sideways_90.png",
+      "references": [
+        "cases/references/reference_b_crop.png"
+      ],
+      "source_ids": [
+        "barack_obama_2012"
+      ],
+      "description": "Pixels are actually sideways, without an EXIF correction. Detection may require manual orientation correction.",
+      "tags": [
+        "rotation",
+        "sideways",
+        "orientation"
+      ],
+      "expected": {},
+      "sha256": "bec4cf45836cef12bd862a45bc02d4541b99db5571603af65c109ae390528a6f",
+      "width": 400,
+      "height": 320,
+      "derivation": {
+        "operation": "rotate",
+        "parameters": {
+          "degrees": 90
+        }
+      }
+    },
+    {
+      "id": "exif_orientation_6",
+      "kind": "derived",
+      "target": "cases/orientation/exif_orientation_6.jpg",
+      "references": [
+        "cases/references/reference_b_crop.png"
+      ],
+      "source_ids": [
+        "barack_obama_2012"
+      ],
+      "description": "JPEG pixels rotated left with EXIF orientation6; the app should display and process the upright portrait.",
+      "tags": [
+        "exif_orientation",
+        "orientation"
+      ],
+      "expected": {
+        "face_count": 1,
+        "exif_orientation": 6,
+        "oriented_size": [
+          320,
+          400
+        ]
+      },
+      "sha256": "26ac7a03234e6e34323a63bc6dccd1e98e1c64f6cf1d9432076291321ba7e805",
+      "width": 400,
+      "height": 320,
+      "derivation": {
+        "operation": "jpeg_exif_orientation",
+        "parameters": {
+          "orientation": 6
+        }
+      }
+    },
+    {
+      "id": "heavy_jpeg_compression",
+      "kind": "derived",
+      "target": "cases/quality/heavy_jpeg_compression.png",
+      "references": [
+        "cases/references/reference_b_crop.png"
+      ],
+      "source_ids": [
+        "barack_obama_2012"
+      ],
+      "description": "A real portrait encoded at JPEG quality7 and decoded again; artifacts are intentional.",
+      "tags": [
+        "jpeg_artifacts",
+        "reference_quality"
+      ],
+      "expected": {},
+      "sha256": "2aafd1cd5beabcb3790cd384047d27b62ea5129c2e366ba7f2c5c983f5500097",
+      "width": 320,
+      "height": 400,
+      "derivation": {
+        "operation": "jpeg_roundtrip",
+        "parameters": {
+          "quality": 7
+        }
+      }
+    },
+    {
+      "id": "simulated_occlusion_upper",
+      "kind": "derived",
+      "target": "cases/occlusion/simulated_occlusion_upper.png",
+      "references": [
+        "cases/references/reference_b_crop.png"
+      ],
+      "source_ids": [
+        "barack_obama_2012"
+      ],
+      "description": "A flat obstruction is deliberately overlaid on a real photo; it is not a natural hand/glasses example.",
+      "tags": [
+        "occlusion",
+        "simulated_occlusion"
+      ],
+      "expected": {},
+      "sha256": "f2ebe903f2a1d38ca05fb7b106b1dd8a65b995194ce400b9e29ea2868e6fdb69",
+      "width": 320,
+      "height": 400,
+      "derivation": {
+        "operation": "rectangle_occlusion",
+        "parameters": {
+          "box": [
+            0,
+            0,
+            320,
+            150
+          ]
+        }
+      }
+    },
+    {
+      "id": "simulated_occlusion_lower",
+      "kind": "derived",
+      "target": "cases/occlusion/simulated_occlusion_lower.png",
+      "references": [
+        "cases/references/reference_b_crop.png"
+      ],
+      "source_ids": [
+        "barack_obama_2012"
+      ],
+      "description": "A flat obstruction is deliberately overlaid on a real photo; it is not a natural hand/glasses example.",
+      "tags": [
+        "occlusion",
+        "simulated_occlusion"
+      ],
+      "expected": {},
+      "sha256": "3d939ae63fe5a99f627d6e9efb340c088ffcb97c4cbc702728104e4dd6fd6b6c",
+      "width": 320,
+      "height": 400,
+      "derivation": {
+        "operation": "rectangle_occlusion",
+        "parameters": {
+          "box": [
+            0,
+            230,
+            320,
+            400
+          ]
+        }
+      }
+    },
+    {
+      "id": "simulated_occlusion_vertical",
+      "kind": "derived",
+      "target": "cases/occlusion/simulated_occlusion_vertical.png",
+      "references": [
+        "cases/references/reference_b_crop.png"
+      ],
+      "source_ids": [
+        "barack_obama_2012"
+      ],
+      "description": "A flat obstruction is deliberately overlaid on a real photo; it is not a natural hand/glasses example.",
+      "tags": [
+        "occlusion",
+        "simulated_occlusion"
+      ],
+      "expected": {},
+      "sha256": "d159955e249bebc59edff791a72514c88bb3908d7eb9da3438aef6aa041bcda5",
+      "width": 320,
+      "height": 400,
+      "derivation": {
+        "operation": "rectangle_occlusion",
+        "parameters": {
+          "box": [
+            135,
+            0,
+            185,
+            400
+          ]
+        }
+      }
+    },
+    {
+      "id": "large_face_and_tiny_face",
+      "kind": "derived",
+      "target": "cases/scale/large_face_and_tiny_face.png",
+      "references": [
+        "cases/references/reference_a_crop.png",
+        "cases/references/reference_b_crop.png"
+      ],
+      "source_ids": [
+        "barack_obama_2012",
+        "michelle_obama_2013"
+      ],
+      "description": "A 64px-wide photo beside a 480px-wide photo exercises recovery of small faces when a large face is present.",
+      "tags": [
+        "small_faces",
+        "different_scales",
+        "group",
+        "mixed_group"
+      ],
+      "expected": {
+        "face_count": 2
+      },
+      "sha256": "d9607dd5fdd25c05f75cf11b582ecf28cc1fba8a1959af9c123cb7ab6a1a6eda",
+      "width": 1600,
+      "height": 1000,
+      "derivation": {
+        "operation": "different_scales",
+        "parameters": {
+          "portrait_widths": [
+            64,
+            480
+          ]
+        }
+      }
+    },
+    {
+      "id": "partial_face_left_edge",
+      "kind": "derived",
+      "target": "cases/pose/partial_face_left_edge.png",
+      "references": [
+        "cases/references/reference_b_crop.png"
+      ],
+      "source_ids": [
+        "barack_obama_2012"
+      ],
+      "description": "Half the portrait is outside the image; any surviving detection must remain in bounds.",
+      "tags": [
+        "boundary_faces",
+        "partial_face"
+      ],
+      "expected": {},
+      "sha256": "347ce0a5d8e433d7f6b5a95136ff4a71a4c280740305b970afc60d07fda641ab",
+      "width": 160,
+      "height": 400,
+      "derivation": {
+        "operation": "crop",
+        "parameters": {
+          "box": [
+            160,
+            0,
+            320,
+            400
+          ]
+        }
+      }
+    },
+    {
+      "id": "blank_no_face_control",
+      "kind": "control",
+      "target": "cases/negative/blank_no_face_control.png",
+      "references": [
+        "cases/references/reference_a_crop.png"
+      ],
+      "source_ids": [],
+      "description": "A deliberately blank generated control. It is not represented as a downloaded photograph.",
+      "tags": [
+        "no_face",
+        "negative_control"
+      ],
+      "expected": {
+        "face_count": 0
+      },
+      "sha256": "d7a63f76547125dc28785a1f1247a6996cc06bc935739115f9e3150c29956858",
+      "width": 640,
+      "height": 480,
+      "derivation": {
+        "operation": "solid_control",
+        "parameters": {
+          "rgb": [
+            128,
+            128,
+            128
+          ]
+        }
+      }
+    }
+  ],
+  "annotation_notes": [
+    "Names/subject_ids are taken from source captions, never inferred by face recognition.",
+    "Human-visible face counts and model observations are kept separate.",
+    "Original means the source-provider photo rendition; exact downloaded bytes are retained.",
+    "Derived images are controlled transforms/layouts of these photos; controls are explicitly nonphotographic."
+  ],
+  "generator_versions": {
+    "Pillow": "11.3.0",
+    "numpy": "2.5.1"
+  }
+}

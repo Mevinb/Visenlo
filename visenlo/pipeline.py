@@ -13,10 +13,11 @@ from __future__ import annotations
 
 import logging
 import os
+import copy
 import threading
 import time
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from types import SimpleNamespace
 from typing import Callable, NamedTuple
 
@@ -189,7 +190,7 @@ def gender_label(gender):
 def source_gender_vote(records):
     """Majority-vote the gender (0 female, 1 male) across reference records.
 
-    Ties fall back to the first known gender; returns None when no record
+    Ties are unknown; returns None when no record
     carries gender information (e.g. an analysis pack without genderage).
     """
     known = [record.gender for record in records if record.gender is not None]
@@ -198,17 +199,17 @@ def source_gender_vote(records):
     females = sum(1 for gender in known if int(gender) == 0)
     males = len(known) - females
     if females == males:
-        return int(known[0])
+        return None
     return 0 if females > males else 1
 
 
 def select_target_record(records, match_mode="index", target_index=0, source_gender=None,
-                         anchor=None, threshold=.25, exclude=()):
+                         anchor=None, threshold=.25, exclude=(), margin=.05):
     """Choose the single target face to swap.
 
     match_mode="index" (default): the face at `target_index`, bounds-checked.
-    match_mode="gender": the leftmost face matching `source_gender` (records are
-    already sorted left-to-right), or None when nothing matches.
+    match_mode="gender": the only unassigned face matching `source_gender`,
+    or None when nothing matches. Ambiguous matches require explicit selection.
     match_mode="similar": the face whose embedding is closest to `anchor`
     (cosine >= threshold), or None.
     """
@@ -222,18 +223,37 @@ def select_target_record(records, match_mode="index", target_index=0, source_gen
     if match_mode == "gender":
         if source_gender is None:
             return None
-        for record in pool:
-            if record.gender == source_gender:
-                return record
-        return None
+        matches = [record for record in pool if record.gender == source_gender]
+        if matches and any(record.gender is None for record in pool):
+            raise ValueError("Gender is unavailable for some target faces, so the matching person "
+                             "is uncertain. Select the target face explicitly or use an anchor photo.")
+        if len(matches) > 1:
+            indices = [i for i, record in enumerate(records) if any(record is r for r in matches)]
+            raise ValueError(f"Ambiguous gender match: faces {indices} match the reference gender "
+                             f"({gender_label(source_gender)}). Select a face in the face strip, "
+                             "map faces manually, or use an anchor photo.")
+        return matches[0] if matches else None
     if match_mode == "similar":
         if anchor is None:
             return None
-        scored = [(cosine(anchor, record.embedding), record) for record in pool
-                  if record.embedding is not None]
+        anchor = np.asarray(anchor, np.float32)
+        if anchor.ndim != 1 or not anchor.size or not np.isfinite(anchor).all() or np.linalg.norm(anchor) <= 1e-8:
+            raise ValueError("The anchor has no usable identity embedding. Use a clearer anchor photo.")
+        scored = []
+        for record in pool:
+            if record.embedding is None:
+                continue
+            embedding = np.asarray(record.embedding, np.float32)
+            if embedding.shape != anchor.shape or not np.isfinite(embedding).all() or np.linalg.norm(embedding) <= 1e-8:
+                continue
+            scored.append((cosine(anchor, embedding), record))
         if not scored:
             return None
-        best_score, best = max(scored, key=lambda item: item[0])
+        scored.sort(key=lambda item: item[0], reverse=True)
+        best_score, best = scored[0]
+        if best_score >= threshold and len(scored) > 1 and best_score - scored[1][0] < margin:
+            raise ValueError("Ambiguous identity match: multiple faces look like the anchor photo. "
+                             "Select the target face explicitly or use a clearer anchor photo.")
         return best if best_score >= threshold else None
     return None
 
@@ -299,6 +319,7 @@ class PipelineConfig:
     # pixels by more than this factor (explicit @256/@512 still run as asked).
     boost_slack: float = 2.0
     similar_threshold: float = .25
+    similar_margin: float = .05
     debug_masks: bool = False
     save_swaps: bool = True
 
@@ -388,6 +409,58 @@ def _shift_record(record, dx, dy):
     return SimpleNamespace(bbox=(x1 - dx, y1 - dy, x2 - dx, y2 - dy), landmarks=landmarks,
                            masks=getattr(record, "masks", None), face=face,
                            parsing_available=getattr(record, "parsing_available", False))
+
+
+def _copy_target_record(record, dx=0, dy=0):
+    """Copy detection geometry, translating crop coordinates to a page.
+
+    Cached selections stay independent from parsing/restoration state created
+    by a swap. Face supports both InsightFace's dict subclass and namespaces.
+    """
+    # InsightFace Face.__getattr__ returns None for __setstate__, which breaks
+    # deepcopy's reconstruction protocol. Its constructor restores attributes
+    # and dict entries together from a separately copied plain mapping.
+    face = (type(record.face)(copy.deepcopy(dict(record.face)))
+            if isinstance(record.face, dict) else copy.deepcopy(record.face))
+    if face is not None and (dx or dy):
+        names = set(face) if isinstance(face, dict) else set(vars(face))
+        for name in names:
+            value = getattr(face, name, None)
+            if name == "bbox" and value is not None:
+                box = np.asarray(value, np.float32).copy()
+                box[:4] += (dx, dy, dx, dy)
+                setattr(face, name, box)
+            elif name in ("kps", "kps_raw") or name.startswith("landmark_"):
+                points = np.asarray(value, np.float32) if value is not None else None
+                if points is not None and points.ndim == 2 and points.shape[1] >= 2:
+                    points = points.copy()
+                    points[:, :2] += (dx, dy)
+                    setattr(face, name, points)
+    x1, y1, x2, y2 = record.bbox
+    points = np.asarray(record.landmarks, np.float32).copy()
+    if points.size:
+        points[:, :2] += (dx, dy)
+    embedding = None if record.embedding is None else np.asarray(record.embedding).copy()
+    return replace(record, face=face, bbox=(x1 + dx, y1 + dy, x2 + dx, y2 + dy),
+                   landmarks=points, embedding=embedding, masks={})
+
+
+def _bbox_iou(first, second):
+    x1, y1, x2, y2 = first
+    a1, b1, a2, b2 = second
+    intersection = max(0, min(x2, a2) - max(x1, a1)) * max(0, min(y2, b2) - max(y1, b1))
+    union = (x2 - x1) * (y2 - y1) + (a2 - a1) * (b2 - b1) - intersection
+    return intersection / max(union, 1)
+
+
+def _tile_positions(length, size, stride):
+    """Cover an axis including its far edge without materializing image tiles."""
+    if length <= size:
+        return [0]
+    positions = list(range(0, length - size + 1, stride))
+    if positions[-1] != length - size:
+        positions.append(length - size)
+    return positions
 
 
 class VisenloPipeline:
@@ -625,22 +698,41 @@ class VisenloPipeline:
         return sorted(records, key=lambda record: record.bbox[0])
 
     def _detect_adaptive(self, image):
-        """Detect faces; retry once at a higher detector resolution when every
-        face is small, which sharpens landmarks and improves alignment."""
+        """Retry small faces and large scenes, retaining faces from both passes.
+
+        A large foreground face must not hide smaller group members from the
+        retry. The second pass can miss a first-pass face, so merge by overlap.
+        """
         records = self._detect(image)
         limit = int(self.config.det_size_max or 0)
         if limit <= self.config.det_size:
             return records
         if not records:
             return self._detect(image, det_size=min(limit, self.config.det_size * 2))
-        best = max(min(record.bbox[2] - record.bbox[0],
-                       record.bbox[3] - record.bbox[1]) for record in records)
-        if best >= max(96, self.config.min_face_size * 2):
+        smallest = min(min(record.bbox[2] - record.bbox[0],
+                           record.bbox[3] - record.bbox[1]) for record in records)
+        small_limit = max(96, self.config.min_face_size * 2)
+        if smallest >= small_limit and max(image.shape[:2]) <= self.config.det_size:
             return records
         bigger = min(limit, self.config.det_size * 2)
-        logger.info("  detection: largest face %dpx < threshold, retrying at det_size=%d",
-                    best, bigger)
-        return self._detect(image, det_size=bigger)
+        logger.info("  detection: checking group members at det_size=%d", bigger)
+        merged = list(records)
+        for candidate in self._detect(image, det_size=bigger):
+            x1, y1, x2, y2 = candidate.bbox
+            overlaps = []
+            for record in merged:
+                a1, b1, a2, b2 = record.bbox
+                intersection = max(0, min(x2, a2) - max(x1, a1)) * max(0, min(y2, b2) - max(y1, b1))
+                union = (x2 - x1) * (y2 - y1) + (a2 - a1) * (b2 - b1) - intersection
+                overlaps.append(intersection / max(union, 1))
+            best = int(np.argmax(overlaps)) if overlaps else None
+            if best is not None and overlaps[best] >= .4:
+                previous = merged[best]
+                if min(previous.bbox[2] - previous.bbox[0], previous.bbox[3] - previous.bbox[1]) < small_limit or candidate.quality > previous.quality:
+                    merged[best] = candidate
+            else:
+                merged.append(candidate)
+        return sorted(merged, key=lambda record: record.bbox[0])
 
     def detect_faces(self, image) -> list[FaceRecord]:
         """Public: detected faces (left to right) with embeddings, gender, age."""
@@ -648,28 +740,174 @@ class VisenloPipeline:
             self._ensure_analysis()
             return self._detect_adaptive(image)
 
+    def detect_page_faces(self, image, tile_size=1024, overlap=.25) -> list[FaceRecord]:
+        """Detect realistic faces across a large page using overlapping crops.
+
+        Tiles are views processed sequentially with the existing analysis
+        model. Full-page detections are retained, overlapping hits are merged,
+        and every landmark is returned in original page coordinates.
+        """
+        if not isinstance(image, np.ndarray) or image.ndim != 3 or image.shape[2] != 3 or not image.size or image.dtype != np.uint8:
+            raise ValueError("Page must be a non-empty uint8 BGR image")
+        tile_size = int(tile_size)
+        overlap = float(overlap)
+        if not 256 <= tile_size <= 2048 or not 0 < overlap < .75:
+            raise ValueError("Page tile size must be 256–2048 pixels and overlap between 0 and 0.75")
+        with self._lock:
+            self.cancel_event.clear()
+            self._ensure_analysis()
+            self._check_cancel()
+            merged = list(self._detect_adaptive(image))
+            height, width = image.shape[:2]
+            if max(height, width) <= tile_size:
+                return merged
+            stride = max(1, int(tile_size * (1 - overlap)))
+            xs = _tile_positions(width, tile_size, stride)
+            ys = _tile_positions(height, tile_size, stride)
+            det_size = max(self.config.det_size, min(tile_size, self.config.det_size_max or self.config.det_size))
+            for number, (y, x) in enumerate(((y, x) for y in ys for x in xs), 1):
+                self._check_cancel()
+                self._progress(f"Scanning page tile {number}/{len(xs) * len(ys)}")
+                tile = image[y:y + tile_size, x:x + tile_size]
+                for record in self._detect(tile, det_size=det_size):
+                    # A face cut by an internal crop boundary is represented by
+                    # a neighboring overlapping tile or the full-page pass.
+                    raw_box = getattr(record.face, "bbox", record.bbox)
+                    raw_box = record.bbox if raw_box is None else raw_box
+                    left, top, right, bottom = raw_box[:4]
+                    th, tw = tile.shape[:2]
+                    if ((x > 0 and left <= 1) or (y > 0 and top <= 1)
+                            or (x + tw < width and right >= tw - 1)
+                            or (y + th < height and bottom >= th - 1)):
+                        continue
+                    candidate = _copy_target_record(record, x, y)
+                    overlaps = [_bbox_iou(candidate.bbox, previous.bbox) for previous in merged]
+                    best = int(np.argmax(overlaps)) if overlaps else None
+                    if best is not None and overlaps[best] >= .4:
+                        previous = merged[best]
+                        if (candidate.quality, candidate.score) > (previous.quality, previous.score):
+                            merged[best] = candidate
+                    else:
+                        merged.append(candidate)
+            return sorted(merged, key=lambda record: (record.bbox[0], record.bbox[1]))
+
+    @staticmethod
+    def _cached_target_records(records, shape):
+        """Validate a page selection before loading models and isolate its state."""
+        records = list(records)
+        if not records:
+            raise ValueError("No cached target faces are available. Scan the page again.")
+        height, width = shape[:2]
+        seen_ids, seen_boxes = set(), set()
+        for index, record in enumerate(records):
+            if not isinstance(record, FaceRecord):
+                raise ValueError(f"Cached target face {index} is invalid. Scan the page again.")
+            try:
+                box = np.asarray(record.bbox, np.float64)
+                kps = np.asarray(getattr(record.face, "kps", None), np.float64)
+                landmarks = np.asarray(record.landmarks, np.float64)
+                valid_box = (box.shape == (4,) and np.isfinite(box).all()
+                             and 0 <= box[0] < box[2] <= width and 0 <= box[1] < box[3] <= height)
+                valid_kps = (kps.shape == (5, 2) and np.isfinite(kps).all()
+                             and np.all(kps >= 0) and np.all(kps[:, 0] <= width) and np.all(kps[:, 1] <= height))
+                # Dense contour models may extrapolate beyond an image edge;
+                # masks clip those points, while alignment keypoints stay in bounds.
+                valid_landmarks = (landmarks.size == 0 or (landmarks.ndim == 2 and landmarks.shape[1] == 2
+                                   and np.isfinite(landmarks).all()))
+            except (TypeError, ValueError, AttributeError):
+                valid_box = valid_kps = valid_landmarks = False
+            if not (valid_box and valid_kps and valid_landmarks):
+                raise ValueError(f"Cached target face {index} has invalid page coordinates. Scan the page again.")
+            coordinates = tuple(box)
+            if id(record) in seen_ids or coordinates in seen_boxes:
+                raise ValueError("A cached target face appears twice. Scan the page again.")
+            seen_ids.add(id(record))
+            seen_boxes.add(coordinates)
+        return [_copy_target_record(record) for record in records]
+
+    @staticmethod
+    def _face_options(options):
+        """Validate per-face finishing choices before initializing models."""
+        if options is None:
+            return {}
+        if not isinstance(options, dict):
+            raise ValueError("Face options must map face indices to finishing settings")
+        prepared = {}
+        for key, settings in options.items():
+            if isinstance(key, bool) or not isinstance(key, (int, np.integer, str)):
+                raise ValueError("Face option indices must be non-negative integers")
+            try:
+                index = int(key)
+            except (TypeError, ValueError) as exc:
+                raise ValueError("Face option indices must be non-negative integers") from exc
+            if index < 0 or (isinstance(key, str) and str(index) != key):
+                raise ValueError("Face option indices must be non-negative integers")
+            if index in prepared:
+                raise ValueError(f"Face {index} has duplicate finishing settings")
+            if not isinstance(settings, dict) or set(settings) - {"strength", "mouth_mode", "eye_mode"}:
+                raise ValueError("Face settings support only strength, mouth_mode and eye_mode")
+            settings = dict(settings)
+            if "strength" in settings:
+                try:
+                    strength = float(settings["strength"])
+                except (ValueError, TypeError) as exc:
+                    raise ValueError("Face swap strength must be between 0 and 1") from exc
+                if not np.isfinite(strength) or not 0 <= strength <= 1:
+                    raise ValueError("Face swap strength must be between 0 and 1")
+                settings["strength"] = strength
+            if "mouth_mode" in settings and settings["mouth_mode"] not in ("swap_lips_keep_teeth", "keep_target_mouth", "swap_mouth"):
+                raise ValueError("Invalid per-face mouth mode")
+            if "eye_mode" in settings and settings["eye_mode"] not in ("swap", "keep_target_eyes"):
+                raise ValueError("Invalid per-face eye mode")
+            prepared[index] = settings
+        return prepared
+
     def analyze_references(self, references, source_index=0, label="") -> ReferenceSet:
-        """Detect, quality-gate and aggregate up to four reference images."""
+        """Select a person in the first usable photo, then follow that identity.
+
+        Face order can change between group photos. Later photos are associated
+        by embedding instead of reusing the first photo's left-to-right index.
+        """
         with self._lock:
             self._ensure_analysis()
             cfg = self.config
             records, images = [], []
+            anchor = None
             for i, image in enumerate(list(references)[:4]):
                 faces = self._detect_adaptive(image)
                 logger.info("  reference[%d]: found %d face(s), image %dx%d",
                             i, len(faces), image.shape[1], image.shape[0])
                 if not faces:
                     continue
-                if not 0 <= int(source_index) < len(faces):
-                    raise ValueError(
-                        f"Reference face index {source_index} is out of range; "
-                        f"this reference has {len(faces)} face(s)")
-                record = faces[int(source_index)]
-                parse_face(image, record, self._parser)
+                if anchor is None:
+                    if not 0 <= int(source_index) < len(faces):
+                        raise ValueError(
+                            f"Reference face index {source_index} is out of range; "
+                            f"this reference has {len(faces)} face(s)")
+                    record = faces[int(source_index)]
+                else:
+                    try:
+                        record = select_target_record(faces, "similar", anchor=anchor,
+                                                      threshold=cfg.similar_threshold, margin=cfg.similar_margin)
+                    except ValueError as exc:
+                        raise ValueError(f"Reference photo {i + 1}: ambiguous identity match. "
+                                         "Use a photo showing only the intended person.") from exc
+                    if record is None:
+                        raise ValueError(f"Reference photo {i + 1} does not match the person selected in "
+                                         "the first usable reference. Put different people in separate "
+                                         "Person A–D slots or use a clearer photo of the same person.")
+                selected_index = next(j for j, face in enumerate(faces) if face is record)
                 logger.info("    selected face %d: bbox=%s quality=%.3f score=%.3f gender=%s age=%s",
-                            int(source_index), tuple(map(int, record.bbox)), record.quality,
+                            selected_index, tuple(map(int, record.bbox)), record.quality,
                             record.score, gender_label(record.gender), record.age)
                 if record.quality >= cfg.reference_quality:
+                    embedding = record.embedding
+                    if embedding is None or not np.isfinite(embedding).all() or np.linalg.norm(embedding) <= 1e-8:
+                        raise ValueError(f"Reference photo {i + 1} has no usable identity embedding. "
+                                         "Use a clearer reference photo and check the recognition model.")
+                    if anchor is None:
+                        anchor = np.asarray(embedding, np.float32).copy()
+                    parse_face(image, record, self._parser)
                     records.append(record)
                     images.append(image)
                 else:
@@ -874,7 +1112,7 @@ class VisenloPipeline:
         return restored_frame, True, label
 
     def _swap_face(self, frame, target_record, refset: ReferenceSet, swapper, swapper_name,
-                   model_file, boost, face_index, cfg) -> tuple[np.ndarray, FaceReport, dict]:
+                   model_file, boost, face_index, cfg, *, strength=1.0) -> tuple[np.ndarray, FaceReport, dict]:
         started = time.perf_counter()
         self._check_cancel()
         identity = refset.identity
@@ -965,6 +1203,17 @@ class VisenloPipeline:
                         time.perf_counter() - t1)
             if used:
                 confidence = self._similarity_at(result, ctx.kps, identity)
+        if strength != 1:
+            x1, y1, x2, y2 = ctx.roi
+            # Keep the large page out of a second full-frame float blend.
+            # Only this face's ROI needs temporary float arrays.
+            if np.shares_memory(result, frame):
+                result = result.copy()
+            original_roi = frame[y1:y2, x1:x2].astype(np.float32)
+            swapped_roi = result[y1:y2, x1:x2].astype(np.float32)
+            result[y1:y2, x1:x2] = np.clip(np.rint(original_roi * (1 - strength) + swapped_roi * strength), 0, 255).astype(np.uint8)
+            confidence = self._similarity_at(result, ctx.kps, identity)
+            extras.append(f"strength {strength:.0%}")
         verified = confidence is not None and confidence >= cfg.verification_threshold
         if explicit_boost and chosen.boost > 1:
             native_size = SWAP_MODELS[model_file].size if model_file in SWAP_MODELS else 128
@@ -1005,13 +1254,31 @@ class VisenloPipeline:
 
     # --------------------------------------------------------------- public
     def resolve_assignments(self, targets, assignments, cfg=None):
-        """Map assignments onto detected target faces. Returns [(record, refset)]."""
+        """Reserve explicit faces before automatic matches and the all-face fill.
+
+        Gender is only a filter, not an identity. If it cannot identify one
+        person uniquely, require a face index or an anchor instead of guessing.
+        """
         cfg = cfg or self.config
         plan, taken = [], []
+        prepared = []
         for assignment in assignments:
             mode = str(assignment.match_mode or "index").strip().lower()
             if mode not in MATCH_MODES:
                 raise ValueError(f"match_mode must be one of {MATCH_MODES}")
+            prepared.append((assignment, mode))
+        genders = Counter(a.reference.gender for a, mode in prepared if mode == "gender")
+        if any(count > 1 for gender, count in genders.items() if gender is not None):
+            raise ValueError("Ambiguous gender match: multiple reference people have the same detected "
+                             "gender. Map faces manually or use a separate anchor for each person.")
+        if sum(mode == "all" for _, mode in prepared) > 1:
+            raise ValueError("Only one all-faces assignment can fill the remaining target faces; "
+                             "map different reference people manually.")
+        priority = {"index": 0, "similar": 1, "gender": 2, "all": 3}
+        prepared.sort(key=lambda item: priority[item[1]])
+        # Anchors always see all detections. An occupied best match is a
+        # conflict, never a reason to redirect an identity onto another person.
+        for assignment, mode in prepared:
             if mode == "all":
                 for record in targets:
                     if not any(record is t for t in taken):
@@ -1020,11 +1287,12 @@ class VisenloPipeline:
                 continue
             gender = assignment.reference.gender if mode == "gender" else None
             if mode == "gender" and gender is None:
-                raise ValueError("Gender detection is unavailable for the reference face(s); "
-                                 "the analysis pack appears to lack the genderage model")
+                raise ValueError("Reference gender is unavailable or inconsistent across the photos. "
+                                 "Select the target face explicitly or use an anchor photo.")
             record = select_target_record(targets, mode, int(assignment.target_index), gender,
                                           anchor=assignment.anchor, threshold=cfg.similar_threshold,
-                                          exclude=taken)
+                                          exclude=() if mode == "similar" else taken,
+                                          margin=cfg.similar_margin)
             if record is None:
                 if mode == "gender":
                     counts = Counter(gender_label(r.gender) for r in targets)
@@ -1039,13 +1307,24 @@ class VisenloPipeline:
             taken.append(record)
         return plan
 
-    def swap(self, target, assignments, swapper_name="inswapper_128.onnx", save=None) -> SwapOutput:
-        """Swap one or more faces of `target` according to `assignments`."""
+    def swap(self, target, assignments, swapper_name="inswapper_128.onnx", save=None,
+             *, target_records=None, face_options=None) -> SwapOutput:
+        """Swap assigned faces, optionally reusing a fingerprint-bound page scan.
+
+        Supplied detections preserve exactly the face indices shown in the
+        selector. The caller must verify that the page bytes are unchanged.
+        ``face_options`` maps those indices to strength (0–1), mouth_mode
+        and/or eye_mode overrides; other faces retain the global settings.
+        """
         started = time.perf_counter()
         if target is None or not assignments:
             raise ValueError("A target and at least one face assignment are required")
         if not isinstance(target, np.ndarray) or target.ndim != 3 or target.shape[2] != 3 or target.size == 0 or target.dtype != np.uint8:
             raise ValueError("Target must be a non-empty uint8 BGR image")
+        cached_targets = None if target_records is None else self._cached_target_records(target_records, target.shape)
+        options = self._face_options(face_options)
+        if cached_targets is not None and any(index >= len(cached_targets) for index in options):
+            raise ValueError("Face settings refer to a face outside the cached page scan")
         self.cancel_event.clear()
         with self._lock:
             cfg = self.config
@@ -1061,10 +1340,12 @@ class VisenloPipeline:
                         "bisenet" if self._parser else "geometric",
                         "xseg" if (cfg.occluder_enabled and self._occluder) else "off",
                         cfg.mask_mode, cfg.blend_mode, f", boost x{boost}" if boost > 1 else "")
-            targets = self._detect_adaptive(target)
+            targets = self._detect_adaptive(target) if cached_targets is None else cached_targets
             logger.info("  target: found %d face(s)", len(targets))
             if not targets:
                 raise RuntimeError("No target face passed the size threshold")
+            if any(index >= len(targets) for index in options):
+                raise ValueError("Face settings refer to an unavailable target face")
             plan = self.resolve_assignments(targets, assignments, cfg)
             frame = target.copy()
             reports, debug = [], {}
@@ -1074,8 +1355,13 @@ class VisenloPipeline:
                 logger.info("  target face %d: bbox=%s quality=%.3f gender=%s age=%s",
                             index, tuple(map(int, record.bbox)), record.quality,
                             gender_label(record.gender), record.age)
+                settings = options.get(index, {})
+                overrides = {key: value for key, value in settings.items() if key != "strength"}
+                face_cfg = replace(cfg, **overrides) if overrides else cfg
+                strength = settings.get("strength", 1.0)
+                kwargs = {"strength": strength} if strength != 1 else {}
                 frame, report, face_debug = self._swap_face(frame, record, refset, swapper, swapper_name,
-                                                            model_file, boost, index, cfg)
+                                                            model_file, boost, index, face_cfg, **kwargs)
                 reports.append(report)
                 for key, value in face_debug.items():
                     debug[f"face{index}_{key}"] = value

@@ -14,13 +14,20 @@ from pathlib import Path
 import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
+PUBLIC_FIXTURE_METADATA = {
+    "testdata/public/README.md", "testdata/public/COVERAGE.md", "testdata/public/manifest.json",
+}
+LOCAL_SCRATCH_FILES = {
+    "scripts/check_all_targets.py", "scripts/diagnose_face.py", "scripts/inspect_results.py",
+    "scripts/summarize_metrics.py", "scripts/test_pipeline_stages.py", "scripts/test_xseg.py",
+}
 ROOT_FILES = {
     "app.py", "app.css", "launcher.py", "__init__.py", "README.md", "requirements.txt",
     "requirements-base.txt", "requirements-gpu.txt", "requirements-dev.txt",
     "install.sh", "install.bat", "install.ps1", "run.sh", "run.bat",
     "Dockerfile", "docker-compose.yml", ".dockerignore", ".gitignore",
     "LICENSE", "LICENSE.md", "LICENSE.txt",
-}
+} | PUBLIC_FIXTURE_METADATA
 SOURCE_DIRS = {"visenlo", "scripts", "docs", "tests"}
 SOURCE_SUFFIXES = {".py", ".md", ".txt", ".sh", ".bat", ".ps1", ".css", ".js", ".html", ".toml", ".yaml", ".yml"}
 EXCLUDE_DIRS = {
@@ -34,10 +41,23 @@ EXCLUDE_DIRS = {
 def should_exclude(path: Path, root: Path = ROOT) -> bool:
     """Return true for anything outside the explicit distributable source set."""
     rel = path.relative_to(root)
+    if rel.as_posix() in LOCAL_SCRATCH_FILES:
+        return True
     if any(fnmatch.fnmatch(part.lower(), pattern) for part in rel.parts
            for pattern in ("secrets*", "credentials*", "*.pem", "*.key", "id_rsa*", "id_ed25519*")):
         return True
-    if path.is_symlink() or any(part in EXCLUDE_DIRS for part in rel.parts):
+    if path.is_symlink():
+        return True
+    if rel.as_posix() in PUBLIC_FIXTURE_METADATA:
+        current = root
+        for component in rel.parts:
+            current = current / component
+            if current.is_symlink():
+                return True
+        if not path.resolve().is_relative_to(root.resolve()):
+            return True
+        return False
+    if any(part in EXCLUDE_DIRS for part in rel.parts):
         return True
     if any(part.startswith(".") for part in rel.parts) and str(rel) not in ROOT_FILES:
         return True

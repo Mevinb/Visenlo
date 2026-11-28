@@ -27,6 +27,7 @@ from visenlo.pipeline import gender_label
 from visenlo.presets import delete_preset, list_presets, load_preset, save_preset
 from visenlo.restoration import RESTORERS, restorer_path
 from visenlo.swappers import MODELS as SWAP_MODELS, missing_assets, model_choices, runtime_ready
+from visenlo import page_studio
 
 ROOT = Path(__file__).resolve().parent
 MODELS = Path(os.environ.get("VISENLO_MODELS", os.environ.get("REACTORX_MODELS", ROOT / "models")))
@@ -54,8 +55,9 @@ EYE_MODES = {"Swap eyes (default)": "swap", "Keep target eyes / gaze": "keep_tar
 MASK_MODES = {"Parsed face region (recommended)": "region", "Classic box": "box"}
 BLEND_MODES = {"Multi-band (seamless)": "multiband", "Alpha feather": "alpha"}
 PRECISION_MODES = {"Auto (FP16 on GPU)": "auto", "FP32 only": "fp32", "FP16": "fp16"}
+PAGE_MODE = "Click faces on pages"
 ASSIGN_MODES = ("Single face (index)", "Gender match (auto)", "All faces → Person A",
-                "Looks like anchor photo", "Map faces manually")
+                "Looks like anchor photo", "Map faces manually", PAGE_MODE)
 
 # --- Model checker (licensing: no auto-download) ---
 MODEL_SPECS = [
@@ -239,7 +241,7 @@ SETTING_KEYS = ("quality_mode", "swapper_model", "min_face_size", "verify_thresh
                 "restorer", "codeformer_weight", "restoration_blend", "sharpen_strength", "occluder_enabled",
                 "mouth_mode", "eye_mode", "mask_mode", "blend_mode", "precision", "dealias", "debug_masks")
 SETTING_DEFAULTS = {
-    "quality_mode": "Best likeness", "swapper_model": "inswapper_128.onnx", "min_face_size": 48,
+    "quality_mode": "Best likeness", "swapper_model": "inswapper_128.onnx", "min_face_size": 24,
     "verify_threshold": .30, "color_strength": .25, "restorer": "CodeFormer", "codeformer_weight": .9,
     "restoration_blend": .7, "sharpen_strength": .5, "occluder_enabled": True,
     "mouth_mode": "Swap lips, keep teeth", "eye_mode": "Swap eyes (default)",
@@ -347,11 +349,15 @@ def identity_choices():
 
 def _reference_sets(pipeline, ref_galleries, identity_names, source_index):
     """Build {slot: ReferenceSet} for every person slot that has input."""
+    indices = (list(source_index) if isinstance(source_index, (list, tuple))
+               else [source_index] * len(PERSON_SLOTS))
+    if len(indices) != len(PERSON_SLOTS):
+        raise gr.Error("Choose a reference face index for each person A–D.")
     sets = {}
-    for slot, gallery, ident in zip(PERSON_SLOTS, ref_galleries, identity_names):
+    for slot, gallery, ident, index in zip(PERSON_SLOTS, ref_galleries, identity_names, indices):
         paths = _paths(gallery)
         if paths:
-            sets[slot] = pipeline.analyze_references([_load_bgr(p) for p in paths[:4]], int(source_index),
+            sets[slot] = pipeline.analyze_references([_load_bgr(p) for p in paths[:4]], int(index),
                                                      label=f"Person {slot}")
         elif ident and ident != "(none)":
             refset = _bank().as_reference_set(ident)
@@ -366,9 +372,10 @@ def save_identity(name, gallery, source_index):
         raise gr.Error("Add at least one reference photo for Person A before saving.")
     if not str(name or "").strip():
         raise gr.Error("Give the identity a name.")
-    pipeline = get_pipeline()
-    refset = pipeline.analyze_references([_load_bgr(p) for p in paths[:4]], int(source_index), label=str(name))
-    saved = _bank().save(str(name).strip(), refset)
+    with _run_lock:
+        pipeline = get_pipeline()
+        refset = pipeline.analyze_references([_load_bgr(p) for p in paths[:4]], int(source_index), label=str(name))
+        saved = _bank().save(str(name).strip(), refset)
     choices = identity_choices()
     return (f"Saved identity '{saved.name}' ({saved.gender_label}, {saved.references} reference(s)).",
             *[gr.update(choices=choices) for _ in PERSON_SLOTS])
@@ -387,12 +394,14 @@ def detect_target_faces(targets, min_face_size):
     """Thumbnails of the faces in the first target image, for mapping."""
     paths = _paths(targets)
     empty = [gr.update(visible=False, value="Keep") for _ in range(MAX_MAP_FACES)]
-    if not paths or not _check_models()[1]:
+    if not paths:
         return [], "Add a target image to see its faces here.", *empty
     try:
-        pipeline = get_pipeline(PipelineConfig(min_face_size=int(min_face_size)))
-        image = _load_bgr(paths[0])
-        records = pipeline.detect_faces(image)
+        # The shared pipeline must retain the run's settings throughout a batch.
+        with _run_lock:
+            pipeline = get_pipeline(PipelineConfig(min_face_size=int(min_face_size)))
+            image = _load_bgr(paths[0])
+            records = pipeline.detect_faces(image)
     except Exception as exc:
         logger.warning("face detection for picker failed: %s", exc)
         return [], f"Face detection unavailable: {exc}", *empty
@@ -410,8 +419,137 @@ def detect_target_faces(targets, min_face_size):
         else:
             updates.append(gr.update(visible=False, value="Keep"))
     note = (f"{len(records)} face(s) found in {Path(paths[0]).name}, numbered left to right. "
-            "Use the index, gender match, or map each face to a person below.")
+            "Click a face to replace that person, or map faces below. Gender match requires a unique match.")
+    if len(records) > MAX_MAP_FACES:
+        note += f" Manual mapping covers faces 0–{MAX_MAP_FACES - 1}; click any face for a single swap."
+    if len(paths) > 1:
+        note += " Index/manual choices use left-to-right positions in each image; use an anchor when people change positions."
     return thumbs, note, *updates
+
+
+def target_index_bounds(faces, current_index):
+    maximum = max(0, len(faces) - 1) if faces else 10
+    return gr.update(maximum=maximum, value=min(max(0, int(current_index or 0)), maximum))
+
+
+def pick_target_face(evt: gr.SelectData):
+    """A face-strip click is an explicit selection, independent of inferred gender."""
+    index = evt.index[0] if isinstance(evt.index, (list, tuple)) else evt.index
+    return gr.update(value=int(index)), ASSIGN_MODES[0]
+
+
+# --- Page selection workspace -------------------------------------------------
+def _page_options(strength, mouth, eyes):
+    options = {"strength": float(strength)}
+    if mouth in MOUTH_MODES:
+        options["mouth_mode"] = MOUTH_MODES[mouth]
+    if eyes in EYE_MODES:
+        options["eye_mode"] = EYE_MODES[eyes]
+    return options
+
+
+def _page_ui_values(state, path, note=""):
+    choices = page_studio.page_choices(state)
+    if path not in state.get("pages", {}):
+        path = choices[0][1] if choices else None
+    try:
+        view = page_studio.page_view(state, path, _load_bgr)
+    except ValueError as exc:
+        raise gr.Error(str(exc)) from exc
+    total = sum(len(page.assignments) for page in state.get("pages", {}).values())
+    summary = view["summary"] + f"\n\nAcross all pages: **{total} face(s) selected**."
+    page = state.get("pages", {}).get(path)
+    if page and page.assignments:
+        mouth_labels = {value: label for label, value in MOUTH_MODES.items()}
+        eye_labels = {value: label for label, value in EYE_MODES.items()}
+        summary += "\n\n| Face | Reference | Strength | Mouth | Eyes |\n| --- | --- | --- | --- | --- |\n"
+        for index, slot in sorted(page.assignments.items()):
+            options = page.face_options.get(index, {})
+            summary += (f"| {index} | Person {slot} | {options.get('strength', 1):.0%} | "
+                        f"{mouth_labels.get(options.get('mouth_mode'), 'Global')} | "
+                        f"{eye_labels.get(options.get('eye_mode'), 'Global')} |\n")
+    return (state, gr.update(choices=choices, value=path), view["image"],
+            gr.update(value=view["thumbnails"], selected_index=None),
+            gr.update(choices=view["choices"], value=[]), summary, note, path or "")
+
+
+def sync_page_targets(targets, min_face_size, state, path):
+    previous = state or page_studio.empty_state(min_face_size)
+    state = page_studio.sync_pages(_paths(targets), previous, min_face_size)
+    changed = previous.get("min_face_size") != int(min_face_size)
+    note = ("Minimum face size changed. Find faces again before selecting or swapping."
+            if changed else "Find faces to scan newly added pages. Existing page selections are kept.")
+    return _page_ui_values(state, path, note)
+
+
+def scan_page_targets(targets, min_face_size, state, path):
+    paths = _paths(targets)
+    if not paths:
+        raise gr.Error("Add one or more target pages first.")
+    with _run_lock:
+        pipeline = get_pipeline(PipelineConfig(min_face_size=int(min_face_size)))
+        pipeline.cancel_event.clear()
+        yield (gr.update(), gr.update(), gr.update(), gr.update(), gr.update(), gr.update(),
+               f"Scanning {len(paths)} page(s). Large pages are checked in overlapping sections…", gr.update())
+        try:
+            for state, completed, total in page_studio.scan_pages(paths, pipeline, _load_bgr, state, min_face_size):
+                yield (state, gr.update(), gr.update(), gr.update(), gr.update(), gr.update(),
+                       f"Scanned {completed} of {total} page(s)…", gr.update())
+        except SwapCancelled:
+            yield _page_ui_values(state or page_studio.empty_state(min_face_size), path, "Page scan cancelled. Completed scans are kept.")
+            return
+    errors = "\n".join(f"{Path(p).name}: {error}" for p, error in state.get("errors", {}).items())
+    note = "Choose a person, then click every face that should use that reference. Click it again to keep it."
+    if errors:
+        note += "\n\nSome pages could not be scanned:\n" + errors
+    yield _page_ui_values(state, path, note)
+
+
+def show_page_selection(state, path):
+    return _page_ui_values(state, path)
+
+
+def paint_page_canvas(state, path, person, strength, mouth, eyes, evt: gr.SelectData):
+    try:
+        state, index = page_studio.paint_click(state, path, *evt.index, person, _load_bgr,
+                                               _page_options(strength, mouth, eyes))
+        note = (f"Updated face {index}." if index is not None else
+                "Click inside a numbered face box. For small faces, use the thumbnails or checklist below.")
+        return _page_ui_values(state, path, note)
+    except ValueError as exc:
+        raise gr.Error(str(exc)) from exc
+
+
+def paint_page_thumbnail(state, path, person, strength, mouth, eyes, evt: gr.SelectData):
+    index = evt.index[0] if isinstance(evt.index, (list, tuple)) else evt.index
+    try:
+        state = page_studio.paint_thumbnail(state, path, index, person, _load_bgr,
+                                            _page_options(strength, mouth, eyes))
+        return _page_ui_values(state, path, f"Updated face {index}.")
+    except ValueError as exc:
+        raise gr.Error(str(exc)) from exc
+
+
+def paint_page_checked(state, path, indices, person, strength, mouth, eyes):
+    try:
+        state = page_studio.paint_checked(state, path, indices, person, _load_bgr,
+                                          _page_options(strength, mouth, eyes))
+        return _page_ui_values(state, path, f"Updated {len(indices)} checked face(s).")
+    except ValueError as exc:
+        raise gr.Error(str(exc)) from exc
+
+
+def keep_page_faces(state, path):
+    try:
+        return _page_ui_values(page_studio.keep_page(state, path, _load_bgr), path,
+                               "All faces on this page will be kept unchanged.")
+    except ValueError as exc:
+        raise gr.Error(str(exc)) from exc
+
+
+def check_every_page_face(state, path):
+    page = (state or {}).get("pages", {}).get(path)
+    return gr.update(value=[str(i) for i in range(len(page.records))] if page else [])
 
 
 # --- Debug overlay -------------------------------------------------------------
@@ -437,13 +575,15 @@ def mask_overlays(result_bgr, debug):
 
 # --- Runs ---------------------------------------------------------------------
 def _assignments(sets, assign_mode, target_index, anchor_image, map_values, pipeline):
-    if "A" not in sets:
-        raise gr.Error("Person A needs at least one reference photo or a saved identity.")
     mode = str(assign_mode)
+    if mode.startswith("Gender"):
+        if not sets:
+            raise gr.Error("Add at least one person's reference photos or saved identity.")
+        return [FaceAssignment(sets[slot], "gender") for slot in PERSON_SLOTS if slot in sets]
+    if not mode.startswith("Map") and "A" not in sets:
+        raise gr.Error("Person A needs at least one reference photo or a saved identity.")
     if mode.startswith("Single"):
         return [FaceAssignment(sets["A"], "index", int(target_index))]
-    if mode.startswith("Gender"):
-        return [FaceAssignment(sets["A"], "gender")]
     if mode.startswith("All"):
         return [FaceAssignment(sets["A"], "all")]
     if mode.startswith("Looks"):
@@ -452,7 +592,14 @@ def _assignments(sets, assign_mode, target_index, anchor_image, map_values, pipe
         anchors = pipeline.detect_faces(_bgr(anchor_image))
         if not anchors:
             raise gr.Error("No face found in the anchor photo.")
-        return [FaceAssignment(sets["A"], "similar", anchor=np.asarray(anchors[0].embedding, np.float32))]
+        if len(anchors) > 1:
+            raise gr.Error("The anchor photo contains several faces. Crop it to the person to replace.")
+        embedding = np.asarray(anchors[0].embedding, np.float32)
+        if embedding.ndim != 1 or not np.isfinite(embedding).all() or np.linalg.norm(embedding) <= 1e-8:
+            raise gr.Error("The anchor photo has no usable identity embedding. Use a clearer photo of that person.")
+        return [FaceAssignment(sets["A"], "similar", anchor=embedding)]
+    if not mode.startswith("Map"):
+        raise gr.Error("Choose a supported face assignment mode.")
     assignments = []
     for index, value in enumerate(map_values):
         slot = str(value or "Keep").replace("Person ", "").strip()
@@ -472,34 +619,68 @@ def cancel_run():
 
 
 def run_images(targets, ref_a, ref_b, ref_c, ref_d, id_a, id_b, id_c, id_d, anchor_image, assign_mode,
-               target_index, source_index, *rest):
+               target_index, source_index, *rest, page_selection=None):
     map_values = rest[:MAX_MAP_FACES]
     settings = dict(zip(SETTING_KEYS, rest[MAX_MAP_FACES:]))
     with _run_lock:
         yield from _run_images(targets, (ref_a, ref_b, ref_c, ref_d), (id_a, id_b, id_c, id_d), anchor_image,
-                               assign_mode, target_index, source_index, map_values, settings)
+                               assign_mode, target_index, source_index, map_values, settings, page_selection)
 
 
-def _run_images(targets, refs, idents, anchor_image, assign_mode, target_index, source_index, map_values, settings):
+def run_images_with_sources(targets, ref_a, ref_b, ref_c, ref_d, id_a, id_b, id_c, id_d,
+                            anchor_image, assign_mode, target_index, source_a, source_b, source_c, source_d, *rest):
+    yield from run_images(targets, ref_a, ref_b, ref_c, ref_d, id_a, id_b, id_c, id_d,
+                          anchor_image, assign_mode, target_index, [source_a, source_b, source_c, source_d], *rest)
+
+
+def run_images_with_page_selection(targets, ref_a, ref_b, ref_c, ref_d, id_a, id_b, id_c, id_d,
+                                   anchor_image, assign_mode, target_index, source_a, source_b, source_c, source_d,
+                                   page_selection, *rest):
+    yield from run_images(targets, ref_a, ref_b, ref_c, ref_d, id_a, id_b, id_c, id_d,
+                          anchor_image, assign_mode, target_index, [source_a, source_b, source_c, source_d],
+                          *rest, page_selection=page_selection)
+
+
+def _run_images(targets, refs, idents, anchor_image, assign_mode, target_index, source_index, map_values, settings,
+                page_selection=None):
     paths = _paths(targets)
     if not paths:
         raise gr.Error("Select at least one target image.")
+    use_pages = assign_mode == PAGE_MODE
+    if use_pages:
+        if not page_selection or page_selection.get("min_face_size") != int(settings.get("min_face_size", SETTING_DEFAULTS["min_face_size"])):
+            raise gr.Error("Find faces on your pages before swapping. Scan again after changing minimum face size.")
+        if not any(page_selection.get("pages", {}).get(path) and page_selection["pages"][path].assignments for path in paths):
+            raise gr.Error("Select at least one face on a page, or check faces and assign them to a person.")
     if not _check_models(settings.get("swapper_model"))[1]:
         raise gr.Error("Required model files are missing. Open Model setup and re-check after installing.")
     yield [], "Preparing models. The first swap takes longer while the local models load.", [], gr.update(), []
     pipeline = get_pipeline(settings_to_config(settings))
     pipeline.cancel_event.clear()
     sets = _reference_sets(pipeline, refs, idents, source_index)
-    assignments = _assignments(sets, assign_mode, target_index, anchor_image, map_values, pipeline)
+    assignments = None if use_pages else _assignments(sets, assign_mode, target_index, anchor_image, map_values, pipeline)
     save_preset("last", settings)
     gallery, report, pairs, masks = [], [], [], []
-    total, failures = len(paths), 0
+    total, failures, kept = len(paths), 0, 0
     for i, path in enumerate(paths):
         name = Path(path).name
         prefix = f"[{i + 1}/{total}] " if total > 1 else ""
+        if use_pages:
+            page = page_selection.get("pages", {}).get(path)
+            if page is None or not page.assignments:
+                kept += 1
+                report.append(f"{prefix}{name}: kept unchanged · no faces selected; no output saved")
+                continue
         yield gallery.copy(), f"Processing image {i + 1} of {total}…\n" + "\n".join(report), pairs, gr.update(), masks
         try:
-            output = pipeline.swap(_load_bgr(path), assignments, settings.get("swapper_model", "inswapper_128.onnx"))
+            image = _load_bgr(path)
+            if use_pages:
+                selected, records, options = page_studio.assignments_for_page(
+                    page_selection, path, image, sets, settings.get("min_face_size", SETTING_DEFAULTS["min_face_size"]))
+                output = pipeline.swap(image, selected, settings.get("swapper_model", "inswapper_128.onnx"),
+                                       target_records=records, face_options=options)
+            else:
+                output = pipeline.swap(image, assignments, settings.get("swapper_model", "inswapper_128.onnx"))
             gallery.append((_rgb(output.image), name))
             result_path = output.saved_path
             if not result_path:
@@ -520,6 +701,8 @@ def _run_images(targets, refs, idents, anchor_image, assign_mode, target_index, 
         yield gallery.copy(), "\n".join(report), pairs, gr.update(), masks
     slider = gr.update(value=(pairs[0][0], pairs[0][1])) if pairs else gr.update()
     summary = f"Finished: {len(gallery)} of {total} images completed" + (f" · {failures} failed" if failures else "")
+    if kept:
+        summary += f" · {kept} page(s) kept unchanged"
     yield gallery.copy(), summary + "\n\n" + "\n".join(report), pairs, slider, masks
 
 
@@ -542,8 +725,8 @@ def run_video(video_path, ref_a, ref_b, ref_c, ref_d, id_a, id_b, id_c, id_d, an
         yield None, None, "Preparing models…"
         pipeline = get_pipeline(settings_to_config(settings))
         sets = _reference_sets(pipeline, (ref_a, ref_b, ref_c, ref_d), (id_a, id_b, id_c, id_d), source_index)
-        if str(assign_mode).startswith("Map"):
-            raise gr.Error("Manual face mapping is for still images; use index, gender, all or anchor for video.")
+        if str(assign_mode).startswith("Map") or assign_mode == PAGE_MODE:
+            raise gr.Error("Page selections and manual face mapping are for still images; use index, gender, all or anchor for video.")
         assignments = _assignments(sets, assign_mode, target_index, anchor_image, [], pipeline)
         save_preset("last", settings)
         out_dir = ROOT / "outputs"
@@ -583,6 +766,14 @@ def run_video(video_path, ref_a, ref_b, ref_c, ref_d, id_a, id_b, id_c, id_d, an
         yield (str(result.output_path), None,
                f"Done: {result.frames_done} frames, {result.swapped_faces} face swaps in {result.seconds:.0f}s · "
                f"audio {'kept' if result.audio_copied else 'not available'} · saved {out_path.name}{notes}")
+
+
+def run_video_with_sources(video_path, ref_a, ref_b, ref_c, ref_d, id_a, id_b, id_c, id_d,
+                           anchor_image, assign_mode, target_index, source_a, source_b, source_c, source_d,
+                           smoothing, every, *settings_values):
+    yield from run_video(video_path, ref_a, ref_b, ref_c, ref_d, id_a, id_b, id_c, id_d,
+                         anchor_image, assign_mode, target_index, [source_a, source_b, source_c, source_d],
+                         smoothing, every, *settings_values)
 
 
 # --- Presets --------------------------------------------------------------------
@@ -627,6 +818,7 @@ def build_ui():
     installed_default = "CodeFormer" if restorer_path(str(MODELS), "codeformer") else "Off"
     with gr.Blocks(title="Visenlo · local face studio", theme=theme, css=APP_CSS,
                    analytics_enabled=False) as app:
+        page_selection_state = gr.State(page_studio.empty_state(24))
         gr.HTML('<header class="studio-header"><div class="studio-brand"><span class="brand-symbol">v.</span>'
                 '<span>visenlo<span class="brand-divider">/</span><small>local face studio</small></span></div>'
                 '<span class="local-badge"><i></i> Processing stays on your device</span></header>'
@@ -662,7 +854,7 @@ def build_ui():
             with gr.Column(scale=6, min_width=280):
                 gr.HTML('<div class="step-heading"><span>01</span><h2>Choose your scene</h2><small>IMAGES OR VIDEO</small></div>')
                 with gr.Tabs() as scene_tabs:
-                    with gr.Tab("Images", id="images"):
+                    with gr.Tab("Images", id="images") as images_tab:
                         targets = gr.Gallery(label="Target images", columns=3, rows=1, height=300,
                             object_fit="contain", allow_preview=True, show_download_button=False,
                             show_fullscreen_button=True, file_types=["image"], type="filepath",
@@ -672,9 +864,9 @@ def build_ui():
                             clear_btn = gr.Button("Clear targets", size="sm")
                         face_picker = gr.Gallery(label="Faces in the first target (left → right)", columns=6, height=130,
                                                  object_fit="contain", allow_preview=False, interactive=False,
-                                                 show_download_button=False, elem_classes="vs-faces")
-                        face_note = gr.Markdown("Add a target image to see its faces here.", elem_classes="quiet-note")
-                    with gr.Tab("Video", id="video"):
+                                                 show_download_button=False, elem_classes="vs-faces", visible=False)
+                        face_note = gr.Markdown("Add a target image to see its faces here.", elem_classes="quiet-note", visible=False)
+                    with gr.Tab("Video", id="video") as video_tab:
                         video_in = gr.Video(label="Target video", sources=["upload"], height=300)
                         with gr.Row():
                             smoothing = gr.Slider(0, .9, value=.5, step=.05, label="Temporal smoothing",
@@ -691,7 +883,8 @@ def build_ui():
                                    show_download_button=False, elem_id="primary-reference")
                 with gr.Row():
                     id_a = gr.Dropdown(ident_choices, value="(none)", label="…or saved identity A", scale=2)
-                    source_index = gr.Slider(0, 10, value=0, step=1, label="Face index inside references", scale=1)
+                    source_index = gr.Slider(0, 10, value=0, step=1, label="Person A · reference face index", scale=1,
+                        info="Left-to-right face in the first reference; later photos follow that identity.")
                 with gr.Row():
                     save_name = gr.Textbox(label="Save Person A as", placeholder="e.g. Maya", scale=2)
                     save_btn = gr.Button("Save identity", size="sm", scale=1)
@@ -701,12 +894,18 @@ def build_ui():
                     ref_b = gr.Gallery(label="Person B", columns=4, height=120, object_fit="contain", file_types=["image"],
                                        type="filepath", interactive=True, show_download_button=False)
                     id_b = gr.Dropdown(ident_choices, value="(none)", label="…or saved identity B")
+                    source_b = gr.Slider(0, 10, value=0, step=1, label="Person B · reference face index",
+                        info="Select the face in Person B's first reference photo.")
                     ref_c = gr.Gallery(label="Person C", columns=4, height=120, object_fit="contain", file_types=["image"],
                                        type="filepath", interactive=True, show_download_button=False)
                     id_c = gr.Dropdown(ident_choices, value="(none)", label="…or saved identity C")
+                    source_c = gr.Slider(0, 10, value=0, step=1, label="Person C · reference face index",
+                        info="Select the face in Person C's first reference photo.")
                     ref_d = gr.Gallery(label="Person D", columns=4, height=120, object_fit="contain", file_types=["image"],
                                        type="filepath", interactive=True, show_download_button=False)
                     id_d = gr.Dropdown(ident_choices, value="(none)", label="…or saved identity D")
+                    source_d = gr.Slider(0, 10, value=0, step=1, label="Person D · reference face index",
+                        info="Select the face in Person D's first reference photo.")
 
         gr.HTML('<div class="step-heading settings-heading"><span>03</span><h2>Make it yours</h2></div>')
         with gr.Row():
@@ -715,18 +914,60 @@ def build_ui():
             swapper_model = gr.Dropdown(choices=SWAPPER_CHOICES, value="inswapper_128.onnx", label="Face swap model",
                 info="@256 / @512 set the aligned face resolution, not the image dimensions.", filterable=True)
         with gr.Group():
-            assign_mode = gr.Radio(list(ASSIGN_MODES), value=ASSIGN_MODES[0], label="Which face gets replaced",
-                                   info="Faces are numbered 0.. from left to right (see the face strip under the targets).")
+            assign_mode = gr.Radio(list(ASSIGN_MODES), value=PAGE_MODE, label="Which face gets replaced",
+                info="For manga pages, select every face yourself. Each page keeps its own assignments to people A–D.")
             with gr.Row():
-                target_index = gr.Slider(0, 10, value=0, step=1, label="Target face index")
+                target_index = gr.Slider(0, 10, value=0, step=1, label="Target face index", visible=False)
                 anchor_image = gr.Image(type="pil", label="Anchor photo · the person to replace", height=120,
                                         sources=["upload"], visible=False)
             with gr.Row(visible=False) as map_row:
                 map_dropdowns = [gr.Dropdown(["Keep"] + [f"Person {s}" for s in PERSON_SLOTS], value="Keep",
                                              label=f"Face {i}", visible=False, min_width=110) for i in range(MAX_MAP_FACES)]
+        with gr.Group(visible=True, elem_classes="page-workspace") as page_workspace:
+            gr.Markdown("### Your characters, panel by panel\n"
+                        "Find faces, choose a reference person, then click each face that should use it. "
+                        "Colored boxes show your assignments; all other faces stay unchanged.")
+            with gr.Row():
+                page_choice = gr.Dropdown(choices=[], value=None, label="Page to edit", interactive=True, scale=3)
+                scan_pages_btn = gr.Button("Find faces on all pages", variant="secondary", scale=1)
+            # Echo the path belonging to the rendered canvas, rather than a
+            # dropdown choice whose new preview may still be loading.
+            page_rendered_path = gr.Textbox(value="", visible=False)
+            with gr.Row(equal_height=False):
+                with gr.Column(scale=7, min_width=300):
+                    page_canvas = gr.Image(label="Click the faces to swap", type="pil", interactive=False,
+                        height=640, show_download_button=False, show_fullscreen_button=True,
+                        format="png", elem_id="page-face-canvas")
+                with gr.Column(scale=3, min_width=240):
+                    page_person = gr.Dropdown(["Person A", "Person B", "Person C", "Person D", "Keep"],
+                        value="Person A", label="Assign clicked / checked faces to", interactive=True)
+                    page_strength = gr.Slider(0, 1, value=1, step=.05, label="Strength for these faces",
+                        info="1 replaces the face fully; lower values blend more of the original face.")
+                    page_mouth = gr.Dropdown(["Use global setting"] + list(MOUTH_MODES),
+                        value="Use global setting", label="Mouth for these faces")
+                    page_eyes = gr.Dropdown(["Use global setting"] + list(EYE_MODES),
+                        value="Use global setting", label="Eyes for these faces")
+                    gr.Markdown("Click a face again to keep it, or choose Keep and click. "
+                                "These controls apply when you click or assign checked faces. "
+                                "Use the checklist to update settings on faces already assigned.", elem_classes="quiet-note")
+                    page_checks = gr.CheckboxGroup(choices=[], value=[], type="value", label="Faces on this page",
+                        elem_classes="page-face-checklist")
+                    with gr.Row():
+                        check_all_faces_btn = gr.Button("Check all", size="sm")
+                        uncheck_faces_btn = gr.Button("Uncheck all", size="sm")
+                    apply_page_faces_btn = gr.Button("Assign checked faces", variant="primary")
+                    keep_page_btn = gr.Button("Keep all faces on this page", size="sm")
+            page_thumbnails = gr.Gallery(label="Face close-ups · click to assign", columns=8, height=165,
+                object_fit="contain", allow_preview=False, interactive=False, show_download_button=False)
+            page_summary = gr.Markdown("No faces selected yet.", elem_classes="page-assignment-summary")
+            page_status = gr.Markdown("Add pages above, then find faces. If small faces are missing, lower Minimum face size in Fine-tune and scan again.",
+                elem_classes="quiet-note")
+            gr.Markdown("Selections are kept separately for each page while this studio session is open. "
+                        "Pages with no selected faces are left out of the swap run. Output pages keep their original size.",
+                        elem_classes="quiet-note")
         with gr.Accordion("Fine-tune · blending, restoration, masks", open=False):
             with gr.Row():
-                min_face_size = gr.Slider(24, 256, value=48, step=4, label="Minimum face size")
+                min_face_size = gr.Slider(12, 256, value=24, step=4, label="Minimum face size")
                 verify_threshold = gr.Slider(0, 1, value=.30, step=.01, label="Identity threshold",
                     info="Flags low similarity in the report; results are still shown for review.")
                 color_strength = gr.Slider(0, 1, value=.25, step=.05, label="Color matching")
@@ -786,7 +1027,7 @@ def build_ui():
                                restorer, codeformer_weight, restoration_blend, sharpen_strength, occluder_enabled,
                                mouth_mode, eye_mode, mask_mode, blend_mode, precision, dealias, debug_masks]
         people_components = [ref_a, ref_b, ref_c, ref_d, id_a, id_b, id_c, id_d, anchor_image, assign_mode,
-                             target_index, source_index]
+                             target_index, source_index, source_b, source_c, source_d]
 
         def _append_uploads(new_files, current_gallery):
             if not new_files:
@@ -806,7 +1047,11 @@ def build_ui():
             mode = str(mode)
             return (gr.update(visible=mode.startswith("Single")),
                     gr.update(visible=mode.startswith("Looks")),
-                    gr.update(visible=mode.startswith("Map")))
+                    gr.update(visible=mode.startswith("Map")),
+                    # Gallery select events fire only when the index changes.
+                    # Allow the same thumbnail to be chosen again after auto mode.
+                    gr.update(visible=mode != PAGE_MODE) if mode.startswith("Single") else gr.update(visible=mode != PAGE_MODE, selected_index=None),
+                    gr.update(visible=mode == PAGE_MODE), gr.update(visible=mode != PAGE_MODE))
 
         recheck_btn.click(check_models, [swapper_model], [model_html, launch_info, swap], api_name="check_models")
         swapper_model.change(check_models, [swapper_model], [model_html, launch_info, swap], api_name=False)
@@ -820,22 +1065,54 @@ def build_ui():
                                            [model_html, launch_info, swap], api_name=False)
         setup_complete.then(lambda accepted: gr.update(interactive=bool(accepted) and not _setup_lock.locked()),
                             licenses_accepted, install_btn, api_name=False)
-        assign_mode.change(_assign_visibility, assign_mode, [target_index, anchor_image, map_row], api_name=False)
+        assign_mode.change(_assign_visibility, assign_mode,
+                            [target_index, anchor_image, map_row, face_picker, page_workspace, face_note], api_name=False)
         debug_masks.change(lambda on: gr.update(visible=bool(on)), debug_masks, mask_gallery, api_name=False)
         upload_btn.upload(_append_uploads, [upload_btn, targets], [targets])
         clear_btn.click(lambda: [], outputs=[targets])
-        targets.change(detect_target_faces, [targets, min_face_size], [face_picker, face_note] + map_dropdowns,
-                       api_name="detect_faces", concurrency_limit=1)
+        face_detection = targets.change(detect_target_faces, [targets, min_face_size], [face_picker, face_note] + map_dropdowns,
+                                        api_name="detect_faces", concurrency_limit=1)
+        face_detection.then(target_index_bounds, [face_picker, target_index], target_index, api_name=False)
+        size_detection = min_face_size.change(detect_target_faces, [targets, min_face_size],
+                                               [face_picker, face_note] + map_dropdowns, api_name=False,
+                                               concurrency_limit=1)
+        size_detection.then(target_index_bounds, [face_picker, target_index], target_index, api_name=False)
+        face_picker.select(pick_target_face, outputs=[target_index, assign_mode], api_name=False)
+        page_outputs = [page_selection_state, page_choice, page_canvas, page_thumbnails, page_checks, page_summary, page_status, page_rendered_path]
+        page_edit_inputs = [page_selection_state, page_rendered_path, page_person, page_strength, page_mouth, page_eyes]
+        targets.change(sync_page_targets, [targets, min_face_size, page_selection_state, page_choice], page_outputs,
+                       api_name=False, concurrency_id="page_selection", concurrency_limit=1)
+        min_face_size.change(sync_page_targets, [targets, min_face_size, page_selection_state, page_choice], page_outputs,
+                             api_name=False, concurrency_id="page_selection", concurrency_limit=1)
+        scan_pages_btn.click(scan_page_targets, [targets, min_face_size, page_selection_state, page_choice], page_outputs,
+                             api_name="scan_pages", concurrency_id="page_selection", concurrency_limit=1)
+        page_choice.input(show_page_selection, [page_selection_state, page_choice], page_outputs,
+                          api_name="show_page", trigger_mode="always_last", concurrency_id="page_selection", concurrency_limit=1)
+        page_canvas.select(paint_page_canvas, page_edit_inputs, page_outputs,
+                            api_name=False, trigger_mode="multiple", concurrency_id="page_selection", concurrency_limit=1)
+        page_thumbnails.select(paint_page_thumbnail, page_edit_inputs, page_outputs,
+                                api_name=False, trigger_mode="multiple", concurrency_id="page_selection", concurrency_limit=1)
+        apply_page_faces_btn.click(paint_page_checked,
+            [page_selection_state, page_rendered_path, page_checks, page_person, page_strength, page_mouth, page_eyes], page_outputs,
+            api_name="assign_page_faces", concurrency_id="page_selection", concurrency_limit=1)
+        keep_page_btn.click(keep_page_faces, [page_selection_state, page_rendered_path], page_outputs,
+                            api_name="keep_page_faces", concurrency_id="page_selection", concurrency_limit=1)
+        check_all_faces_btn.click(check_every_page_face, [page_selection_state, page_rendered_path], page_checks, api_name=False)
+        uncheck_faces_btn.click(lambda: gr.update(value=[]), outputs=page_checks, api_name=False)
+        images_tab.select(target_index_bounds, [face_picker, target_index], target_index, api_name=False)
+        video_tab.select(lambda index: gr.update(maximum=max(10, int(index or 0))), target_index,
+                         target_index, api_name=False)
         save_btn.click(save_identity, [save_name, ref_a, source_index], [identity_note, id_a, id_b, id_c, id_d],
                        api_name="save_identity")
         delete_id_btn.click(delete_identity, [id_a], [identity_note, id_a, id_b, id_c, id_d], api_name=False)
         load_preset_btn.click(apply_preset, [preset_dd], settings_components, api_name=False)
         save_preset_btn.click(store_preset, [preset_name] + settings_components, [preset_dd, preset_note], api_name=False)
         delete_preset_btn.click(remove_preset, [preset_dd], [preset_dd, preset_note], api_name=False)
-        run_event = swap.click(run_images, [targets] + people_components + map_dropdowns + settings_components,
+        run_event = swap.click(run_images_with_page_selection,
+                               [targets] + people_components + [page_selection_state] + map_dropdowns + settings_components,
                                [output, status, pairs_state, compare, mask_gallery],
-                               concurrency_limit=1, api_name="run_swap")
-        video_event = swap_video_btn.click(run_video, [video_in] + people_components + [smoothing, every] + settings_components,
+                               concurrency_id="page_selection", concurrency_limit=1, api_name="run_swap")
+        video_event = swap_video_btn.click(run_video_with_sources, [video_in] + people_components + [smoothing, every] + settings_components,
                                            [video_out, video_preview, status], concurrency_limit=1, api_name="run_video")
         cancel_btn.click(cancel_run, None, status, cancels=[run_event, video_event], api_name=False)
         output.select(show_pair, [pairs_state], compare, api_name=False)
