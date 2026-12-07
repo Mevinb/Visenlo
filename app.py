@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import functools
 import html
 import logging
 import os
@@ -19,12 +20,16 @@ os.environ.setdefault("GRADIO_ANALYTICS_ENABLED", "False")
 import cv2
 import gradio as gr
 import numpy as np
-from PIL import Image, ImageOps
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from visenlo import FaceAssignment, PipelineConfig, SwapCancelled, VisenloPipeline
 from visenlo.identity import default_bank
+from visenlo.metadata import read_record
+from visenlo.page_selection import KEEP_COLOR, SLOT_COLORS
 from visenlo.pipeline import gender_label
-from visenlo.presets import delete_preset, list_presets, load_preset, save_preset
+from visenlo.presets import (BLEND_MODES, EYE_MODES, MASK_MODES, MOUTH_MODES, PRECISION_MODES,
+                             SETTING_DEFAULTS, SETTING_KEYS, delete_preset, list_presets,
+                             load_preset, save_preset, settings_from_record, settings_to_config)
 from visenlo.restoration import RESTORERS, restorer_path
 from visenlo.swappers import MODELS as SWAP_MODELS, missing_assets, model_choices, runtime_ready
 from visenlo import page_studio
@@ -47,14 +52,7 @@ APP_CSS = (ROOT / "app.css").read_text()
 SWAPPER_CHOICES = model_choices()
 PERSON_SLOTS = ("A", "B", "C", "D")
 MAX_MAP_FACES = 8
-RESTORER_LABELS = {"Off": None, **{spec.label: key for key, spec in RESTORERS.items()}}
-MOUTH_MODES = {"Swap lips, keep teeth": "swap_lips_keep_teeth",
-               "Keep entire target mouth": "keep_target_mouth",
-               "Swap entire mouth": "swap_mouth"}
-EYE_MODES = {"Swap eyes (default)": "swap", "Keep target eyes / gaze": "keep_target_eyes"}
-MASK_MODES = {"Parsed face region (recommended)": "region", "Classic box": "box"}
-BLEND_MODES = {"Multi-band (seamless)": "multiband", "Alpha feather": "alpha"}
-PRECISION_MODES = {"Auto (FP16 on GPU)": "auto", "FP32 only": "fp32", "FP16": "fp16"}
+HISTORY_LIMIT = 48
 PAGE_MODE = "Click faces on pages"
 ASSIGN_MODES = ("Single face (index)", "Gender match (auto)", "All faces → Person A",
                 "Looks like anchor photo", "Map faces manually", PAGE_MODE)
@@ -237,43 +235,6 @@ def install_models(licenses_accepted, include_optional, selected="inswapper_128.
 
 
 # --- Settings <-> PipelineConfig -------------------------------------------
-SETTING_KEYS = ("quality_mode", "swapper_model", "min_face_size", "verify_threshold", "color_strength",
-                "restorer", "codeformer_weight", "restoration_blend", "sharpen_strength", "occluder_enabled",
-                "mouth_mode", "eye_mode", "mask_mode", "blend_mode", "precision", "dealias", "debug_masks")
-SETTING_DEFAULTS = {
-    "quality_mode": "Best likeness", "swapper_model": "inswapper_128.onnx", "min_face_size": 24,
-    "verify_threshold": .30, "color_strength": .25, "restorer": "CodeFormer", "codeformer_weight": .9,
-    "restoration_blend": .7, "sharpen_strength": .5, "occluder_enabled": True,
-    "mouth_mode": "Swap lips, keep teeth", "eye_mode": "Swap eyes (default)",
-    "mask_mode": "Parsed face region (recommended)", "blend_mode": "Multi-band (seamless)",
-    "precision": "Auto (FP16 on GPU)", "dealias": False, "debug_masks": False,
-}
-
-
-def settings_to_config(settings: dict) -> PipelineConfig:
-    s = {**SETTING_DEFAULTS, **{k: v for k, v in settings.items() if v is not None}}
-    restorer = RESTORER_LABELS.get(str(s["restorer"]).replace(" (not installed)", ""), "codeformer")
-    return PipelineConfig(
-        min_face_size=int(s["min_face_size"]),
-        verification_threshold=float(s["verify_threshold"]),
-        color_strength=float(s["color_strength"]),
-        codeformer_enabled=restorer is not None,
-        restorer=restorer or "codeformer",
-        codeformer_weight=float(s["codeformer_weight"]),
-        restoration_blend=float(s["restoration_blend"]),
-        sharpen_strength=float(s["sharpen_strength"]),
-        occluder_enabled=bool(s["occluder_enabled"]),
-        quality_mode="best_likeness" if str(s["quality_mode"]).startswith("Best") else "manual",
-        mouth_mode=MOUTH_MODES.get(str(s["mouth_mode"]), "swap_lips_keep_teeth"),
-        eye_mode=EYE_MODES.get(str(s["eye_mode"]), "swap"),
-        mask_mode=MASK_MODES.get(str(s["mask_mode"]), "region"),
-        blend_mode=BLEND_MODES.get(str(s["blend_mode"]), "multiband"),
-        inswapper_precision=PRECISION_MODES.get(str(s["precision"]), "auto"),
-        boost_dealias=bool(s["dealias"]),
-        debug_masks=bool(s["debug_masks"]),
-    )
-
-
 def get_pipeline(config: PipelineConfig | None = None, **legacy):
     """Return the shared pipeline, updating its configuration."""
     global _pipeline
@@ -338,6 +299,40 @@ def _load_bgr(path):
         return _bgr(image)
 
 
+@functools.lru_cache(maxsize=1)
+def _decoded_page(path, modified, size):
+    image = _load_bgr(path)
+    # Shared between calls: a write would silently change later previews.
+    image.flags.writeable = False
+    return image
+
+
+def _load_page(path):
+    """The page being edited, decoded once for as long as its file stays the same.
+
+    Every face click reads the page twice (check, then preview). Swaps and
+    scans keep reading the file itself.
+    """
+    try:
+        stat = os.stat(path)
+    except OSError:
+        return _load_bgr(path)
+    return _decoded_page(path, stat.st_mtime_ns, stat.st_size)
+
+
+def _gallery_item(image_bgr, path):
+    """The saved file itself when Gradio can serve it, so nothing is encoded again.
+
+    Gradio re-encodes every in-memory image each time a gallery is sent, which
+    adds up to seconds per page over a batch. It serves returned files only
+    from the working directory or the temp folder; elsewhere keep the pixels.
+    """
+    location = Path(os.path.abspath(path))
+    if any(location.is_relative_to(os.path.abspath(root)) for root in (os.getcwd(), tempfile.gettempdir())):
+        return path
+    return _rgb(image_bgr)
+
+
 # --- People / references -----------------------------------------------------
 def _bank():
     return default_bank(str(MODELS))
@@ -387,6 +382,84 @@ def delete_identity(name):
     _bank().delete(name)
     choices = identity_choices()
     return (f"Deleted identity '{name}'.", *[gr.update(choices=choices, value="(none)") for _ in PERSON_SLOTS])
+
+
+def _reference_preview(image, check, slot):
+    """One picture per reference photo: the chosen face, or every face numbered."""
+    if len(check.boxes) == 1 and check.face_index is not None:
+        x1, y1, x2, y2 = check.boxes[0]
+        preview = _rgb(image[y1:y2, x1:x2])
+        preview.thumbnail((512, 512))
+        return preview
+    preview = _rgb(image)
+    preview.thumbnail((768, 768))
+    scale = preview.width / image.shape[1]
+    draw = ImageDraw.Draw(preview)
+    for index, box in enumerate(check.boxes):
+        x1, y1, x2, y2 = (round(value * scale) for value in box)
+        color = SLOT_COLORS[slot] if index == check.face_index else KEEP_COLOR
+        # Large enough to read on a gallery thumbnail of the whole photo.
+        try:
+            font = ImageFont.truetype("DejaVuSans.ttf", max(18, min(96, round((y2 - y1) * .4))))
+        except OSError:
+            font = ImageFont.load_default()
+        right, bottom = draw.textbbox((x1 + 4, y1 + 3), str(index), font=font)[2:]
+        draw.rectangle((x1, y1, x2, y2), outline=color, width=3)
+        draw.rectangle((x1, y1, right + 4, bottom + 3), fill=color)
+        draw.text((x1 + 4, y1 + 3), str(index), fill=(8, 16, 28), font=font)
+    return preview
+
+
+def check_references(ref_a, ref_b, ref_c, ref_d, id_a, id_b, id_c, id_d,
+                     source_a, source_b, source_c, source_d, min_face_size):
+    """Show which face each reference photo contributes, and which photos a swap leaves out or stops on."""
+    people = list(zip(PERSON_SLOTS, map(_paths, (ref_a, ref_b, ref_c, ref_d)), (id_a, id_b, id_c, id_d),
+                      (source_a, source_b, source_c, source_d)))
+    if not any(paths for _, paths, _, _ in people):
+        raise gr.Error("Add reference photos for at least one person, then check them. "
+                       "Saved identities were checked when they were saved.")
+    previews, notes = [], []
+    try:
+        # The shared pipeline must retain the run's settings throughout a batch.
+        with _run_lock:
+            pipeline = get_pipeline(PipelineConfig(min_face_size=int(min_face_size)))
+            for slot, paths, ident, index in people:
+                if not paths:
+                    if ident and ident != "(none)":
+                        notes.append(f"**Person {slot}** uses the saved identity '{ident}'.")
+                    continue
+                images = [_load_bgr(path) for path in paths[:4]]
+                checks = pipeline.inspect_references(images, int(index or 0))
+                used = sum(check.used for check in checks)
+                lines = [f"**Person {slot}** · {used} of {len(checks)} photo(s) used"
+                         + (" · only the first 4 photos count" if len(paths) > 4 else "")]
+                for check, image in zip(checks, images):
+                    number = check.photo + 1
+                    if check.used:
+                        which = f"face {check.face_index} of {len(check.boxes)} · " if len(check.boxes) > 1 else ""
+                        lines.append(f"Photo {number} · used · {which}quality {check.quality:.2f} · "
+                                     f"match {check.agreement:.2f}")
+                    else:
+                        # Adding zero turns a rounded -0.0 into 0.0.
+                        best = ("" if check.agreement is None
+                                else f" Best match {round(check.agreement, 2) + 0.0:.2f}.")
+                        lines.append(f"Photo {number} · {'stops the swap' if check.blocks else 'left out'} · "
+                                     f"{check.reason}{best}")
+                    state = "used" if check.used else "stops swap" if check.blocks else "left out"
+                    previews.append((_reference_preview(image, check, slot), f"{slot}{number} · {state}"))
+                if any(len(check.boxes) > 1 for check in checks):
+                    lines.append("Group photos show every face with its number; set the reference face index "
+                                 "to the person you want.")
+                if any(check.blocks for check in checks):
+                    lines.append("Remove or replace the photo that stops the swap, then check again.")
+                elif not used:
+                    lines.append("No photo is usable, so a swap with this person would stop. "
+                                 "Add a sharp, front-facing photo.")
+                notes.append("  \n".join(lines))
+    except Exception as exc:
+        logger.warning("reference check failed: %s", exc)
+        raise gr.Error(f"Reference check unavailable: {exc}") from exc
+    return gr.update(value=previews, visible=True), "\n\n".join(notes)
 
 
 # --- Face picker --------------------------------------------------------------
@@ -453,7 +526,7 @@ def _page_ui_values(state, path, note=""):
     if path not in state.get("pages", {}):
         path = choices[0][1] if choices else None
     try:
-        view = page_studio.page_view(state, path, _load_bgr)
+        view = page_studio.page_view(state, path, _load_page)
     except ValueError as exc:
         raise gr.Error(str(exc)) from exc
     total = sum(len(page.assignments) for page in state.get("pages", {}).values())
@@ -511,7 +584,7 @@ def show_page_selection(state, path):
 
 def paint_page_canvas(state, path, person, strength, mouth, eyes, evt: gr.SelectData):
     try:
-        state, index = page_studio.paint_click(state, path, *evt.index, person, _load_bgr,
+        state, index = page_studio.paint_click(state, path, *evt.index, person, _load_page,
                                                _page_options(strength, mouth, eyes))
         note = (f"Updated face {index}." if index is not None else
                 "Click inside a numbered face box. For small faces, use the thumbnails or checklist below.")
@@ -523,7 +596,7 @@ def paint_page_canvas(state, path, person, strength, mouth, eyes, evt: gr.Select
 def paint_page_thumbnail(state, path, person, strength, mouth, eyes, evt: gr.SelectData):
     index = evt.index[0] if isinstance(evt.index, (list, tuple)) else evt.index
     try:
-        state = page_studio.paint_thumbnail(state, path, index, person, _load_bgr,
+        state = page_studio.paint_thumbnail(state, path, index, person, _load_page,
                                             _page_options(strength, mouth, eyes))
         return _page_ui_values(state, path, f"Updated face {index}.")
     except ValueError as exc:
@@ -532,7 +605,7 @@ def paint_page_thumbnail(state, path, person, strength, mouth, eyes, evt: gr.Sel
 
 def paint_page_checked(state, path, indices, person, strength, mouth, eyes):
     try:
-        state = page_studio.paint_checked(state, path, indices, person, _load_bgr,
+        state = page_studio.paint_checked(state, path, indices, person, _load_page,
                                           _page_options(strength, mouth, eyes))
         return _page_ui_values(state, path, f"Updated {len(indices)} checked face(s).")
     except ValueError as exc:
@@ -541,7 +614,7 @@ def paint_page_checked(state, path, indices, person, strength, mouth, eyes):
 
 def keep_page_faces(state, path):
     try:
-        return _page_ui_values(page_studio.keep_page(state, path, _load_bgr), path,
+        return _page_ui_values(page_studio.keep_page(state, path, _load_page), path,
                                "All faces on this page will be kept unchanged.")
     except ValueError as exc:
         raise gr.Error(str(exc)) from exc
@@ -671,7 +744,7 @@ def _run_images(targets, refs, idents, anchor_image, assign_mode, target_index, 
                 kept += 1
                 report.append(f"{prefix}{name}: kept unchanged · no faces selected; no output saved")
                 continue
-        yield gallery.copy(), f"Processing image {i + 1} of {total}…\n" + "\n".join(report), pairs, gr.update(), masks
+        yield gr.update(), f"Processing image {i + 1} of {total}…\n" + "\n".join(report), pairs, gr.update(), gr.update()
         try:
             image = _load_bgr(path)
             if use_pages:
@@ -681,12 +754,12 @@ def _run_images(targets, refs, idents, anchor_image, assign_mode, target_index, 
                                        target_records=records, face_options=options)
             else:
                 output = pipeline.swap(image, assignments, settings.get("swapper_model", "inswapper_128.onnx"))
-            gallery.append((_rgb(output.image), name))
             result_path = output.saved_path
             if not result_path:
                 fd, result_path = tempfile.mkstemp(prefix="visenlo-", suffix=".png")
                 os.close(fd)
                 cv2.imwrite(result_path, output.image)
+            gallery.append((_gallery_item(output.image, result_path), name))
             pairs.append((path, result_path))
             report.append(f"{prefix}{name}: {output.status}")
             if output.debug:
@@ -711,6 +784,105 @@ def show_pair(evt: gr.SelectData, pairs):
         return gr.update()
     before, after = pairs[evt.index]
     return gr.update(value=(before, after))
+
+
+def results_to_targets(pairs):
+    """Queue this run's results as the next targets, for a second pass."""
+    results = [after for _, after in pairs or [] if after and os.path.isfile(after)]
+    if not results:
+        raise gr.Error("Run a swap first; its results can then become the next targets.")
+    return [(path, None) for path in results]
+
+
+# --- History --------------------------------------------------------------------
+def _outputs_dir():
+    return Path(os.path.abspath(MODELS)).parent / "outputs"
+
+
+@functools.lru_cache(maxsize=2 * HISTORY_LIMIT)
+def _history_preview(path, modified):
+    with Image.open(path) as image:
+        preview = ImageOps.exif_transpose(image).convert("RGB")
+    preview.thumbnail((320, 320))
+    return preview
+
+
+def load_history():
+    """Saved results, newest first, as small previews."""
+    folder = _outputs_dir()
+    found = []
+    if folder.is_dir():
+        for path in folder.iterdir():
+            if path.suffix.lower() == ".png" and path.is_file():
+                stat = path.stat()
+                # An empty file is a result that is still being written.
+                if stat.st_size:
+                    found.append((stat.st_mtime, str(path)))
+    found.sort(reverse=True)
+    previews, paths = [], []
+    for modified, path in found[:HISTORY_LIMIT]:
+        try:
+            previews.append((_history_preview(path, modified), Path(path).name))
+        except (OSError, ValueError):
+            continue
+        paths.append(path)
+    if not paths:
+        return [], [], "No saved results yet. Finished swaps are saved to outputs/ and appear here."
+    shown = f"the latest {len(paths)} of {len(found)}" if len(found) > HISTORY_LIMIT else str(len(paths))
+    return previews, paths, (f"Showing {shown} saved result(s), newest first. "
+                             "Open one to see the model and settings that made it.")
+
+
+def _history_details(path):
+    name = Path(path).name
+    record = read_record(path)
+    if not record:
+        return (f"**{name}** carries no saved settings. Results from before settings were recorded, "
+                "or edited in another program, have none.")
+    try:
+        s = settings_from_record(record)
+        lines = [f"**{name}** · {record.get('model', 'unknown model')} · {s['quality_mode']}",
+                 f"Restorer {s['restorer']} · blend {float(s['restoration_blend']):.2f} · "
+                 f"{s['mask_mode']} · {s['blend_mode']}",
+                 f"{s['mouth_mode']} · {s['eye_mode']} · color {float(s['color_strength']):.2f} · "
+                 f"sharpen {float(s['sharpen_strength']):.2f}"]
+        for face in record.get("faces") or []:
+            similarity = face.get("similarity")
+            lines.append(f"Face {face.get('index')} · x{face.get('boost')} {face.get('profile')} · similarity "
+                         f"{'n/a' if similarity is None else format(float(similarity), '.3f')} · "
+                         f"{'verified' if face.get('verified') else 'low confidence'} · "
+                         f"restoration {face.get('restoration')}")
+    except (AttributeError, TypeError, ValueError):
+        return f"**{name}** has a settings record this version cannot read."
+    return "\n\n".join(lines)
+
+
+def show_history_item(paths, evt: gr.SelectData):
+    index = evt.index[0] if isinstance(evt.index, (list, tuple)) else evt.index
+    if not paths or index is None or not 0 <= index < len(paths):
+        return gr.update(), gr.update(), None
+    path = paths[index]
+    if not os.path.isfile(path):
+        raise gr.Error("That file is no longer in outputs/. Refresh the history.")
+    return path, _history_details(path), path
+
+
+def apply_history_settings(path):
+    record = read_record(path) if path and os.path.isfile(path) else None
+    if not record:
+        raise gr.Error("Open a saved result that carries its settings first.")
+    try:
+        settings = settings_from_record(record)
+        settings_to_config(settings)
+    except (TypeError, ValueError) as exc:
+        raise gr.Error("This result has a settings record this version cannot read.") from exc
+    updates = [gr.update(value=settings[key]) for key in SETTING_KEYS]
+    note = f"Settings of {Path(path).name} are loaded into Fine-tune."
+    if settings["swapper_model"] not in SWAPPER_CHOICES:
+        updates[SETTING_KEYS.index("swapper_model")] = gr.update()
+        note += f" Its model ({settings['swapper_model']}) is not in the model list, so the current model stays."
+    gr.Info(note)
+    return updates
 
 
 def run_video(video_path, ref_a, ref_b, ref_c, ref_d, id_a, id_b, id_c, id_d, anchor_image, assign_mode,
@@ -799,7 +971,7 @@ def remove_preset(name):
 
 
 # --- UI -------------------------------------------------------------------------
-def build_ui():
+def build_ui(history=True):
     theme = gr.themes.Base(primary_hue="lime", neutral_hue="zinc",
                            font=["Arial", "sans-serif"], font_mono=["ui-monospace", "monospace"])
     palette = dict(body_background_fill="#10120f", body_text_color="#e9ede5",
@@ -906,6 +1078,13 @@ def build_ui():
                     id_d = gr.Dropdown(ident_choices, value="(none)", label="…or saved identity D")
                     source_d = gr.Slider(0, 10, value=0, step=1, label="Person D · reference face index",
                         info="Select the face in Person D's first reference photo.")
+                check_refs_btn = gr.Button("Check reference photos", size="sm")
+                ref_check_gallery = gr.Gallery(label="Reference check · one picture per photo", columns=4, height=170,
+                                               object_fit="contain", allow_preview=True, interactive=False,
+                                               show_download_button=False, visible=False,
+                                               elem_classes=["vs-gallery", "vs-thumbs"])
+                ref_check_note = gr.Markdown("See which face each photo contributes, and which photos are left out "
+                                             "or would stop a swap, before you run it.", elem_classes="quiet-note")
 
         gr.HTML('<div class="step-heading settings-heading"><span>03</span><h2>Make it yours</h2></div>')
         with gr.Row():
@@ -1009,6 +1188,7 @@ def build_ui():
                 output = gr.Gallery(label="Swapped images", format="png", columns=3, height=350, object_fit="contain",
                     allow_preview=True, show_fullscreen_button=True, show_download_button=True,
                     interactive=False, elem_classes="vs-gallery")
+                reuse_btn = gr.Button("Use results as new targets · second pass", size="sm")
                 compare = gr.ImageSlider(label="Before / after · click a result above to compare", type="filepath",
                                          interactive=False, height=420)
                 mask_gallery = gr.Gallery(label="Masks (debug)", columns=4, height=160, object_fit="contain",
@@ -1016,6 +1196,21 @@ def build_ui():
             with gr.Tab("Video"):
                 video_out = gr.Video(label="Swapped video", interactive=False, height=360)
                 video_preview = gr.Image(label="Live preview", interactive=False, height=240)
+            if history:
+                with gr.Tab("History") as history_tab:
+                    with gr.Row(equal_height=False):
+                        with gr.Column(scale=6, min_width=280):
+                            history_gallery = gr.Gallery(label="Saved results · newest first", columns=6, height=360,
+                                object_fit="contain", allow_preview=False, interactive=False,
+                                show_download_button=False, elem_classes=["vs-gallery", "vs-thumbs"])
+                            refresh_history_btn = gr.Button("Refresh", size="sm")
+                            history_note = gr.Markdown("Finished swaps are saved to outputs/ with the settings that made them.",
+                                                       elem_classes="quiet-note")
+                        with gr.Column(scale=4, min_width=260):
+                            history_image = gr.Image(label="Selected result", type="filepath", interactive=False, height=300,
+                                                     show_download_button=True, show_fullscreen_button=True)
+                            history_details = gr.Markdown("Open a saved result to see the model and settings that made it.")
+                            history_apply_btn = gr.Button("Use these settings", size="sm")
         status = gr.Textbox(label="Processing report", value=("Your workspace is ready. Add a target and a reference to begin." if init_can else
                              "Open Model setup above and install the required models before your first swap."),
                             lines=3, interactive=False, elem_classes="vs-status")
@@ -1116,6 +1311,19 @@ def build_ui():
                                            [video_out, video_preview, status], concurrency_limit=1, api_name="run_video")
         cancel_btn.click(cancel_run, None, status, cancels=[run_event, video_event], api_name=False)
         output.select(show_pair, [pairs_state], compare, api_name=False)
+        reuse_btn.click(results_to_targets, [pairs_state], [targets], api_name=False)
+        check_refs_btn.click(check_references, [ref_a, ref_b, ref_c, ref_d, id_a, id_b, id_c, id_d,
+                                                source_index, source_b, source_c, source_d, min_face_size],
+                             [ref_check_gallery, ref_check_note], api_name="check_references", concurrency_limit=1)
+        if history:
+            history_paths, history_selected = gr.State([]), gr.State(None)
+            history_outputs = [history_gallery, history_paths, history_note]
+            history_tab.select(load_history, None, history_outputs, api_name=False)
+            refresh_history_btn.click(load_history, None, history_outputs, api_name="history")
+            history_gallery.select(show_history_item, [history_paths],
+                                   [history_image, history_details, history_selected], api_name=False)
+            history_apply_btn.click(apply_history_settings, [history_selected], settings_components,
+                                    api_name=False)
     return app
 
 
@@ -1128,19 +1336,22 @@ def main():
     parser.add_argument("--no-browser", action="store_true", help="Print the local address without opening a browser")
     args = parser.parse_args()
     auth = None
+    open_to_others = False
     if args.auth:
         user, _, password = args.auth.partition(":")
         if not user or not password:
             parser.error("--auth expects user:password")
         auth = (user, password)
     elif args.share or args.host not in ("127.0.0.1", "localhost"):
-        logger.warning("The studio is reachable from other machines without --auth user:password")
+        open_to_others = True
+        logger.warning("The studio is reachable from other machines without --auth user:password; "
+                       "the History tab of saved results stays hidden")
     logger.info("Visenlo Swap Engine v2")
     logger.info("  models dir:  %s", MODELS)
     logger.info("  server:      %s:%d", args.host, args.port)
     logger.info("  share mode:  %s", args.share)
-    build_ui().launch(server_name=args.host, server_port=args.port, share=args.share,
-                      inbrowser=not args.no_browser, auth=auth)
+    build_ui(history=not open_to_others).launch(server_name=args.host, server_port=args.port,
+                                                share=args.share, inbrowser=not args.no_browser, auth=auth)
 
 
 if __name__ == "__main__":

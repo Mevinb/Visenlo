@@ -39,6 +39,35 @@ def session_options():
     return options
 
 
+def dynamic_detector_model(path) -> bytes:
+    """Read buffalo_l's detector with corrected dynamic output metadata.
+
+    ``det_10g.onnx`` accepts variable image dimensions, but its exported
+    output row counts describe a 640px input. Larger detection passes still
+    work, while ONNX Runtime warns about those stale counts. Change only the
+    nine output row annotations in memory; preserve all operators, weights,
+    feature dimensions and the original file. Other model layouts pass through.
+    """
+    import onnx
+
+    with open(path, "rb") as source:
+        original = source.read()
+    model = onnx.load_model_from_string(original)
+    if len(model.graph.input) != 1 or len(model.graph.output) != 9:
+        return original
+    input_shape = model.graph.input[0].type.tensor_type.shape.dim
+    if len(input_shape) != 4 or any(dim.HasField("dim_value") for dim in input_shape[2:]):
+        return original
+    expected = [(rows, features) for features in (1, 4, 10) for rows in (12800, 3200, 800)]
+    output_shapes = [output.type.tensor_type.shape.dim for output in model.graph.output]
+    if any(len(shape) != 2 or tuple(dim.dim_value for dim in shape) != size
+           for shape, size in zip(output_shapes, expected)):
+        return original
+    for output in model.graph.output:
+        output.type.tensor_type.shape.dim[0].dim_param = "anchors_" + output.name
+    return model.SerializeToString()
+
+
 def _cuda_driver_ok() -> bool:
     try:
         driver = ctypes.CDLL("nvcuda.dll" if sys.platform == "win32" else "libcuda.so.1")

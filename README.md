@@ -49,6 +49,14 @@ replaced*: click faces across pages, single index, gender match, all faces,
 masks and presets. Results stream into the gallery; click a result to open the
 before/after slider.
 
+Three helpers sit around that flow. **Check reference photos** (under *Add
+people*) shows, before you run anything, which face each reference photo
+contributes and which photos would be left out or stop the swap. **Use results
+as new targets** (under the results) queues the finished images for a second
+pass, for example with another model or person. The **History** tab lists
+earlier results from `outputs/`, shows the model and settings that made each
+one, and **Use these settings** loads them back into Fine-tune.
+
 **First-run setup happens inside the local app.** Open **Model setup**, review the
 linked model terms, tick the acknowledgement and click **Install required models**.
 The setup report streams progress, keeps existing weights, and refreshes readiness
@@ -157,6 +165,18 @@ You host only a light download page/redirect. The user gets the **full** `Visenl
   names already on disk (atomic `O_EXCL` reservation, safe for concurrent runs),
   and restarts at 00 on a new date. The filename is
   shown in the pipeline report; disable with `PipelineConfig.save_swaps=False`.
+- **Saved settings (edit record).** Each saved PNG carries a short record of
+  the edit in its header: that a face was swapped, the model, the Fine-tune
+  settings, and per changed face its position, pixel boost, similarity and
+  restoration. Pixels are untouched. Image viewers and `exiftool` show it as
+  `Software: Visenlo` and `Description: AI-edited image (face swap) …`; the
+  full record is JSON under the `visenlo` key. It never holds file names,
+  identity names or embeddings. `PipelineConfig.embed_metadata=False` turns it
+  off (the History tab then has no settings to show for those results).
+- **History.** The **History** tab under *Your results* shows the newest 48
+  saved results. Open one to see its record; **Use these settings** restores
+  the model and every Fine-tune control it was made with. Results saved before
+  records existed, or re-saved by another program, show no settings.
 
 ### Viewing swapped images
 
@@ -199,6 +219,14 @@ full image is visible (no cropping). Interaction:
   references are rejected instead of being averaged into one face. Put different
   people in separate A–D slots. Crop a group reference to the intended person
   when the face index is difficult to identify.
+- **Check reference photos.** One picture per photo for every person A–D: the
+  face that will be used, or the whole photo with each face numbered when it
+  shows several people (the number is the *reference face index*). The note
+  lists each photo as *used* (with quality and how well it matches the first
+  photo), *left out* (too blurry or turned away, or no face; the swap goes on
+  without it) or *stops the swap* (a different person, an ambiguous group
+  photo, an index that does not exist). It follows the same selection a swap
+  makes, so fixing what it reports fixes the run.
 - **Batch selection.** Index and manual mapping refer to left-to-right positions
   in each target image. Use an anchor photo when the intended person changes
   position between images. Anchor photos must contain exactly one clear face;
@@ -281,6 +309,7 @@ Flags mirror the UI: `--restorer`, `--restore-blend`, `--mask box|region`,
 | `inswapper_precision` | `auto` | fp16 twin on CUDA when present |
 | `similar_threshold` | 0.25 | anchor / video tracking similarity gate |
 | `debug_masks` | off | return face/interior/occlusion/mouth/eye/blend masks |
+| `embed_metadata` | on | write the edit record (model, settings, changed faces) into saved results |
 
 Environment: `VISENLO_MODELS`, `VISENLO_DEVICE=cpu`, `VISENLO_THREADS=N`,
 `VISENLO_TRT=1`, `VISENLO_EXPERT=1` (shows `@2048`), `VISENLO_CONFIG_DIR`.
@@ -524,6 +553,10 @@ identity bank `models/identities/*.npz`), `outputs/`, private `testdata/` files,
 `test_images/`, `.gradio/` uploads, logs and `.env*` are all ignored. Settings
 presets live outside the repo in `~/.config/visenlo/`. The source ZIP built by
 `scripts/make_dist.py` applies the same exclusions.
+
+The History tab shows every result in `outputs/` to whoever opens the studio.
+It is therefore left out when the studio is reachable from other machines
+(`--host` other than loopback, or `--share`) without `--auth user:password`.
 
 ## Real-photo test corpus
 

@@ -9,11 +9,15 @@ Models follow the FaceFusion conventions:
 
 from __future__ import annotations
 
+import logging
+
 import cv2
 import numpy as np
 
-from .runtime import create_session
+from .runtime import create_session, preferred_providers, session_options
 
+logger = logging.getLogger("visenlo")
+LABELS = "visenlo_labels"
 IMAGENET_MEAN = np.array([0.485, 0.456, 0.406], np.float32)
 IMAGENET_STD = np.array([0.229, 0.224, 0.225], np.float32)
 
@@ -48,14 +52,33 @@ def aligned_crop_matrix(kps: np.ndarray, size: int):
     return None if matrix is None else matrix.astype(np.float32)
 
 
+def label_graph(model_path) -> bytes:
+    """The parser model with the per-pixel class choice appended (file untouched).
+
+    Returning labels instead of the 19 score planes saves a 20 MB copy from
+    the GPU and an 8 ms NumPy argmax per crop. ArgMax keeps the first maximum,
+    exactly like ``ndarray.argmax``, so the labels are the same.
+    """
+    import onnx
+    from onnx import TensorProto, helper
+
+    model = onnx.load(str(model_path))
+    scores = model.graph.output[0].name
+    model.graph.node.append(helper.make_node("ArgMax", [scores], [LABELS], axis=1, keepdims=0))
+    del model.graph.output[:]
+    model.graph.output.append(helper.make_tensor_value_info(LABELS, TensorProto.INT64, None))
+    return model.SerializeToString()
+
+
 class BisenetParser:
     """Callable: BGR face crop -> int label map (CelebAMask-HQ classes)."""
 
     def __init__(self, model_path: str, providers=None):
-        self.session = create_session(model_path, providers)
+        self.session = self._label_session(model_path, providers) or create_session(model_path, providers)
         inp = self.session.get_inputs()[0]
         self.input_name = inp.name
         self.output_name = self.session.get_outputs()[0].name
+        self.labels_in_graph = self.output_name == LABELS
         shape = inp.shape
         size = 512
         if len(shape) == 4:
@@ -66,14 +89,25 @@ class BisenetParser:
                     break
         self.size = int(size)
 
+    @staticmethod
+    def _label_session(model_path, providers):
+        """A session that returns labels directly, or None to keep the score output."""
+        try:
+            import onnxruntime as ort
+            return ort.InferenceSession(label_graph(model_path), sess_options=session_options(),
+                                        providers=list(providers or preferred_providers()))
+        except Exception as exc:
+            logger.info("Face parsing keeps its score output (%s)", str(exc).splitlines()[0][:160])
+            return None
+
     def __call__(self, crop: np.ndarray) -> np.ndarray:
         h, w = crop.shape[:2]
         img = cv2.resize(crop, (self.size, self.size), interpolation=cv2.INTER_LINEAR)
         img = img[:, :, ::-1].astype(np.float32) / 255.0
         img = (img - IMAGENET_MEAN) / IMAGENET_STD
         blob = np.ascontiguousarray(img.transpose(2, 0, 1))[None]
-        logits = self.session.run([self.output_name], {self.input_name: blob})[0]
-        labels = logits[0].argmax(axis=0).astype(np.int32)
+        output = self.session.run([self.output_name], {self.input_name: blob})[0][0]
+        labels = (output if self.labels_in_graph else output.argmax(axis=0)).astype(np.int32)
         if labels.shape != (h, w):
             # Labels are discrete class ids 0..18 — use nearest on uint8 to avoid float rounding.
             labels = cv2.resize(labels.astype(np.uint8), (w, h),

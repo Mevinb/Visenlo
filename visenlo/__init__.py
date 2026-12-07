@@ -5,6 +5,7 @@ from .pipeline import (
     FaceReport,
     PipelineConfig,
     ReactorXPipeline,
+    ReferenceCheck,
     ReferenceSet,
     SwapCancelled,
     SwapOutput,
@@ -12,4 +13,4 @@ from .pipeline import (
 )
 
 __all__ = ["PipelineConfig", "VisenloPipeline", "ReactorXPipeline", "FaceAssignment",
-           "ReferenceSet", "SwapOutput", "FaceReport", "SwapCancelled"]
+           "ReferenceSet", "ReferenceCheck", "SwapOutput", "FaceReport", "SwapCancelled"]

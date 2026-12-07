@@ -168,7 +168,7 @@ def test_actual_insightface_records_support_session_deepcopy_and_offsets(pipe):
     assert isinstance(offset.face, Face)
 
 
-@pytest.mark.parametrize("change", ["empty", "duplicate", "bbox", "keypoints", "nonfinite"])
+@pytest.mark.parametrize("change", ["empty", "duplicate", "bbox", "keypoints", "nonfinite", "infinite"])
 def test_invalid_cached_faces_fail_before_model_load(pipe, monkeypatch, change):
     monkeypatch.setattr(pipe, "_ensure_swapper", lambda *a: pytest.fail("Invalid input loaded models"))
     face = _face()
@@ -180,12 +180,49 @@ def test_invalid_cached_faces_fail_before_model_load(pipe, monkeypatch, change):
     elif change == "bbox":
         face.bbox = (0, 0, 200, 60)
     elif change == "keypoints":
-        face.face.kps[0, 0] = -2
-    else:
+        face.face.kps = face.face.kps[:4]
+    elif change == "nonfinite":
         face.face.kps[0, 0] = np.nan
+    else:
+        face.face.kps[0, 0] = np.inf
     ref = ReferenceSet(face.embedding, [face], [], "A")
     with pytest.raises(ValueError, match="[Cc]ached|cached"):
         pipe.swap(np.zeros((100, 100, 3), np.uint8), [FaceAssignment(ref)], target_records=records)
+
+
+@pytest.mark.parametrize("box,point", [
+    ((0, 10, 40, 60), (-12, 25)),
+    ((60, 10, 100, 60), (112, 25)),
+    ((10, 0, 50, 40), (25, -12)),
+    ((10, 60, 50, 100), (25, 112)),
+])
+def test_cached_border_faces_preserve_extrapolated_alignment_points(pipe, monkeypatch, box, point):
+    calls = []
+    _stub_swap(pipe, monkeypatch, calls)
+    face = _face(box)
+    face.face.kps[0] = point
+    original = face.face.kps.copy()
+    ref = ReferenceSet(face.embedding, [face], [], "A")
+    output = pipe.swap(np.zeros((100, 100, 3), np.uint8), [FaceAssignment(ref)], target_records=[face])
+    assert output.faces[0].face_index == 0
+    # The stub changes x by one; the cached alignment was copied, not clamped.
+    np.testing.assert_array_equal(calls[0][1].face.kps[0], np.asarray(point) + [1, 0])
+    np.testing.assert_array_equal(face.face.kps, original)
+
+
+def test_unselected_partial_face_does_not_block_cached_page_swap(pipe, monkeypatch):
+    calls = []
+    _stub_swap(pipe, monkeypatch, calls)
+    selected, partial = _face(), _face((60, 10, 100, 60))
+    partial.face.kps[:, 0] += 35
+    original = partial.face.kps.copy()
+    ref = ReferenceSet(selected.embedding, [selected], [], "A")
+    output = pipe.swap(np.zeros((100, 100, 3), np.uint8), [FaceAssignment(ref, "index", 0)],
+                       target_records=[selected, partial])
+    assert [call[0] for call in calls] == [0]
+    assert len(output.target_faces) == 2
+    np.testing.assert_array_equal(output.target_faces[1].face.kps, original)
+    np.testing.assert_array_equal(partial.face.kps, original)
 
 
 def test_per_face_options_are_isolated_from_global_settings(pipe, monkeypatch):

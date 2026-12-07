@@ -50,6 +50,7 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid #b9
 .vs-targets .grid-container { grid-template-columns:repeat(auto-fit,minmax(130px,1fr)) !important; align-content:start; }
 .vs-targets img,.vs-gallery .thumbnail-lg img { object-fit:contain !important; background:#12160f; }
 .vs-gallery .grid-wrap { max-height:450px; overflow:auto; }
+.vs-thumbs .grid-container { grid-template-columns:repeat(auto-fill,minmax(120px,1fr)) !important; align-content:start; }
 .vs-gallery .preview,.vs-targets .preview { position:fixed !important; inset:0 !important; z-index:9999 !important; max-width:100vw !important; height:100dvh !important; background:rgba(10,14,8,.97) !important; padding:24px !important; }
 .vs-gallery .preview .media-button,.vs-targets .preview .media-button { min-height:0 !important; height:calc(100dvh - 150px) !important; }
 .vs-gallery .preview img,.vs-targets .preview img { max-height:80dvh !important; object-fit:contain !important; }

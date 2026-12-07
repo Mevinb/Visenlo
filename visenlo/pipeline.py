@@ -11,12 +11,15 @@ the aligned crop at the known landmarks instead of re-detecting the frame.
 
 from __future__ import annotations
 
+import functools
 import logging
 import os
 import copy
 import threading
 import time
+import weakref
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from types import SimpleNamespace
 from typing import Callable, NamedTuple
@@ -44,6 +47,7 @@ from .engine import (
     virtual_face,
     weighted_identity,
 )
+from .metadata import edit_record, embed
 from .restoration import DEFAULT_RESTORER, RESTORERS, FaceRestorer
 from .restoration.utils import paste_restored_back
 from .swappers import (
@@ -322,6 +326,8 @@ class PipelineConfig:
     similar_margin: float = .05
     debug_masks: bool = False
     save_swaps: bool = True
+    # Write the edit record (model, settings, changed faces) into saved results.
+    embed_metadata: bool = True
 
 
 @dataclass
@@ -339,6 +345,22 @@ class ReferenceSet:
     @property
     def best_index(self) -> int:
         return max(range(len(self.records)), key=lambda i: self.records[i].quality)
+
+
+@dataclass
+class ReferenceCheck:
+    """How one reference photo is used when a person's identity is built."""
+    photo: int
+    # Every face detected in the photo, left to right.
+    boxes: list[tuple]
+    used: bool = False
+    reason: str = ""
+    face_index: int | None = None
+    quality: float | None = None
+    # Similarity to the person chosen in the first usable photo.
+    agreement: float | None = None
+    # A swap stops on this photo; other unused photos are only left out.
+    blocks: bool = False
 
 
 @dataclass
@@ -380,6 +402,7 @@ class SwapOutput:
     debug: dict = field(default_factory=dict)
     saved_path: str | None = None
     target_faces: list[FaceRecord] = field(default_factory=list)
+    metadata: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -463,6 +486,31 @@ def _tile_positions(length, size, stride):
     return positions
 
 
+def _on_model_thread(method):
+    """Run a public pipeline call on the pipeline's own model thread.
+
+    ONNX Runtime keeps CUDA handles and workspaces for every thread that runs
+    a session, and a web server hands each request to a different worker
+    thread. On a 6 GB card that held about 1.3 GB more than a single thread
+    needs and left no room for the next allocation. Results do not depend on
+    the thread.
+    """
+    @functools.wraps(method)
+    def call(self, *args, **kwargs):
+        if threading.get_ident() == self._model_thread:
+            return method(self, *args, **kwargs)
+        return self._models.submit(method, self, *args, **kwargs).result()
+    return call
+
+
+def _remember_model_thread(pipeline):
+    # Called on the model thread. A weak reference: the thread must not keep
+    # a dropped pipeline, and the models it loaded, alive.
+    pipeline = pipeline()
+    if pipeline is not None:
+        pipeline._model_thread = threading.get_ident()
+
+
 class VisenloPipeline:
     def __init__(self, models_path: str, config: PipelineConfig | None = None):
         import copy
@@ -472,6 +520,9 @@ class VisenloPipeline:
         # of the models directory), named <date>_<NN>.png.
         self.output_dir = os.path.join(os.path.dirname(os.path.abspath(models_path)), "outputs")
         self._lock = threading.RLock()
+        self._model_thread = None
+        self._models = ThreadPoolExecutor(max_workers=1, thread_name_prefix="visenlo-models",
+                                          initializer=_remember_model_thread, initargs=(weakref.ref(self),))
         self._analysis = None
         self._swapper = None
         self._swapper_path = None
@@ -560,7 +611,7 @@ class VisenloPipeline:
             from insightface.model_zoo import model_zoo
         except ImportError as exc:
             raise RuntimeError("Install insightface and onnxruntime in this application's environment") from exc
-        from .runtime import session_options
+        from .runtime import dynamic_detector_model, session_options
         insight_root = os.path.join(self.models_path, "insightface")
         if self._providers is None:
             self._providers = preferred_providers()
@@ -584,7 +635,9 @@ class VisenloPipeline:
             analysis.model_dir = str(model_dir)
             analysis.models = {}
             for model_path in sorted(model_dir.glob("*.onnx")):
-                model = model_zoo.ModelRouter(str(model_path)).get_model(
+                model_source = (dynamic_detector_model(model_path)
+                                if model_path.name == "det_10g.onnx" else str(model_path))
+                model = model_zoo.ModelRouter(model_source).get_model(
                     providers=providers, sess_options=session_options())
                 if model is not None:
                     analysis.models.setdefault(model.taskname, model)
@@ -734,12 +787,14 @@ class VisenloPipeline:
                 merged.append(candidate)
         return sorted(merged, key=lambda record: record.bbox[0])
 
+    @_on_model_thread
     def detect_faces(self, image) -> list[FaceRecord]:
         """Public: detected faces (left to right) with embeddings, gender, age."""
         with self._lock:
             self._ensure_analysis()
             return self._detect_adaptive(image)
 
+    @_on_model_thread
     def detect_page_faces(self, image, tile_size=1024, overlap=.25) -> list[FaceRecord]:
         """Detect realistic faces across a large page using overlapping crops.
 
@@ -808,10 +863,12 @@ class VisenloPipeline:
                 landmarks = np.asarray(record.landmarks, np.float64)
                 valid_box = (box.shape == (4,) and np.isfinite(box).all()
                              and 0 <= box[0] < box[2] <= width and 0 <= box[1] < box[3] <= height)
-                valid_kps = (kps.shape == (5, 2) and np.isfinite(kps).all()
-                             and np.all(kps >= 0) and np.all(kps[:, 0] <= width) and np.all(kps[:, 1] <= height))
-                # Dense contour models may extrapolate beyond an image edge;
-                # masks clip those points, while alignment keypoints stay in bounds.
+                # A cropped face can have predicted eyes/mouth beyond a page
+                # edge. Keep those coordinates just as fresh detection does:
+                # alignment pads the image, and clipping would distort the face.
+                valid_kps = kps.shape == (5, 2) and np.isfinite(kps).all()
+                # Dense contour models may also extrapolate beyond an edge;
+                # masks clip those points to the bounded face ROI.
                 valid_landmarks = (landmarks.size == 0 or (landmarks.ndim == 2 and landmarks.shape[1] == 2
                                    and np.isfinite(landmarks).all()))
             except (TypeError, ValueError, AttributeError):
@@ -862,6 +919,7 @@ class VisenloPipeline:
             prepared[index] = settings
         return prepared
 
+    @_on_model_thread
     def analyze_references(self, references, source_index=0, label="") -> ReferenceSet:
         """Select a person in the first usable photo, then follow that identity.
 
@@ -870,55 +928,93 @@ class VisenloPipeline:
         """
         with self._lock:
             self._ensure_analysis()
-            cfg = self.config
-            records, images = [], []
-            anchor = None
-            for i, image in enumerate(list(references)[:4]):
-                faces = self._detect_adaptive(image)
-                logger.info("  reference[%d]: found %d face(s), image %dx%d",
-                            i, len(faces), image.shape[1], image.shape[0])
-                if not faces:
-                    continue
-                if anchor is None:
-                    if not 0 <= int(source_index) < len(faces):
-                        raise ValueError(
-                            f"Reference face index {source_index} is out of range; "
-                            f"this reference has {len(faces)} face(s)")
-                    record = faces[int(source_index)]
-                else:
-                    try:
-                        record = select_target_record(faces, "similar", anchor=anchor,
-                                                      threshold=cfg.similar_threshold, margin=cfg.similar_margin)
-                    except ValueError as exc:
-                        raise ValueError(f"Reference photo {i + 1}: ambiguous identity match. "
-                                         "Use a photo showing only the intended person.") from exc
-                    if record is None:
-                        raise ValueError(f"Reference photo {i + 1} does not match the person selected in "
-                                         "the first usable reference. Put different people in separate "
-                                         "Person A–D slots or use a clearer photo of the same person.")
-                selected_index = next(j for j, face in enumerate(faces) if face is record)
-                logger.info("    selected face %d: bbox=%s quality=%.3f score=%.3f gender=%s age=%s",
-                            selected_index, tuple(map(int, record.bbox)), record.quality,
-                            record.score, gender_label(record.gender), record.age)
-                if record.quality >= cfg.reference_quality:
-                    embedding = record.embedding
-                    if embedding is None or not np.isfinite(embedding).all() or np.linalg.norm(embedding) <= 1e-8:
-                        raise ValueError(f"Reference photo {i + 1} has no usable identity embedding. "
-                                         "Use a clearer reference photo and check the recognition model.")
-                    if anchor is None:
-                        anchor = np.asarray(embedding, np.float32).copy()
-                    parse_face(image, record, self._parser)
-                    records.append(record)
-                    images.append(image)
-                else:
-                    logger.warning("    rejected: quality %.3f < threshold %.2f",
-                                   record.quality, cfg.reference_quality)
+            records, images, _ = self._walk_references(references, source_index)
             if not records:
                 raise RuntimeError("No usable reference face passed the quality threshold")
             identity = weighted_identity(records)
             logger.info("  identity%s: aggregated from %d reference(s)",
                         f" '{label}'" if label else "", len(records))
             return ReferenceSet(identity, records, images, label)
+
+    @_on_model_thread
+    def inspect_references(self, references, source_index=0) -> list[ReferenceCheck]:
+        """Report how each reference photo would be used, instead of raising.
+
+        Follows exactly the selection a swap makes: a photo is used, left out
+        (the swap goes on without it) or marked as one the swap stops on.
+        """
+        with self._lock:
+            self._ensure_analysis()
+            return self._walk_references(references, source_index, strict=False)[2]
+
+    def _walk_references(self, references, source_index, strict=True):
+        """Choose the person's face in up to four photos.
+
+        `strict` raises where a swap has to stop; otherwise the problem is
+        written to that photo's ReferenceCheck and the walk continues.
+        """
+        cfg = self.config
+        records, images, checks = [], [], []
+        anchor = None
+
+        def stop(check, message, cause=None):
+            if strict:
+                raise ValueError(message) from cause
+            check.reason, check.blocks = message, True
+
+        for i, image in enumerate(list(references)[:4]):
+            faces = self._detect_adaptive(image)
+            logger.info("  reference[%d]: found %d face(s), image %dx%d",
+                        i, len(faces), image.shape[1], image.shape[0])
+            check = ReferenceCheck(i, [tuple(map(int, face.bbox)) for face in faces])
+            checks.append(check)
+            if not faces:
+                check.reason = "No face found in this photo."
+                continue
+            if anchor is None:
+                if not 0 <= int(source_index) < len(faces):
+                    stop(check, f"Reference face index {source_index} is out of range; "
+                                f"this reference has {len(faces)} face(s)")
+                    continue
+                record = faces[int(source_index)]
+            else:
+                try:
+                    record = select_target_record(faces, "similar", anchor=anchor,
+                                                  threshold=cfg.similar_threshold, margin=cfg.similar_margin)
+                except ValueError as exc:
+                    stop(check, f"Reference photo {i + 1}: ambiguous identity match. "
+                                "Use a photo showing only the intended person.", exc)
+                    continue
+                if record is None:
+                    stop(check, f"Reference photo {i + 1} does not match the person selected in "
+                                "the first usable reference. Put different people in separate "
+                                "Person A–D slots or use a clearer photo of the same person.")
+                    check.agreement = max((cosine(anchor, face.embedding) for face in faces
+                                           if face.embedding is not None), default=None)
+                    continue
+            selected_index = next(j for j, face in enumerate(faces) if face is record)
+            check.face_index, check.quality = selected_index, float(record.quality)
+            logger.info("    selected face %d: bbox=%s quality=%.3f score=%.3f gender=%s age=%s",
+                        selected_index, tuple(map(int, record.bbox)), record.quality,
+                        record.score, gender_label(record.gender), record.age)
+            if record.quality >= cfg.reference_quality:
+                embedding = record.embedding
+                if embedding is None or not np.isfinite(embedding).all() or np.linalg.norm(embedding) <= 1e-8:
+                    stop(check, f"Reference photo {i + 1} has no usable identity embedding. "
+                                "Use a clearer reference photo and check the recognition model.")
+                    continue
+                if anchor is None:
+                    anchor = np.asarray(embedding, np.float32).copy()
+                check.used, check.agreement = True, cosine(anchor, embedding)
+                parse_face(image, record, self._parser)
+                records.append(record)
+                images.append(image)
+            else:
+                logger.warning("    rejected: quality %.3f < threshold %.2f",
+                               record.quality, cfg.reference_quality)
+                check.reason = (f"Too blurry or turned away to use (quality {record.quality:.2f}, "
+                                f"needs {cfg.reference_quality:.2f}).")
+        return records, images, checks
 
     # ------------------------------------------------------------ embeddings
     def _embed_at(self, image, kps):
@@ -1307,6 +1403,7 @@ class VisenloPipeline:
             taken.append(record)
         return plan
 
+    @_on_model_thread
     def swap(self, target, assignments, swapper_name="inswapper_128.onnx", save=None,
              *, target_records=None, face_options=None) -> SwapOutput:
         """Swap assigned faces, optionally reusing a fingerprint-bound page scan.
@@ -1366,16 +1463,17 @@ class VisenloPipeline:
                 for key, value in face_debug.items():
                     debug[f"face{index}_{key}"] = value
                 logger.info("  %s", report.line())
+            metadata = edit_record(swapper_name, cfg, reports) if cfg.embed_metadata else {}
             saved_path = None
             if cfg.save_swaps if save is None else save:
-                saved_path = self._save(frame)
+                saved_path = self._save(frame, metadata)
             elapsed = time.perf_counter() - started
             logger.info("  total time: %.2fs", elapsed)
             logger.info("=" * 60)
             status = self._status_line(reports, model_file, elapsed, saved_path, len(targets))
-            return SwapOutput(frame, status, reports, debug, saved_path, targets)
+            return SwapOutput(frame, status, reports, debug, saved_path, targets, metadata)
 
-    def _save(self, image):
+    def _save(self, image, metadata=None):
         # Persist every completed swap as <date>_<NN>.png; a failed save
         # must never discard a successful swap, so only warn on error.
         out_path = None
@@ -1383,7 +1481,8 @@ class VisenloPipeline:
             out_path = allocate_output_path(self.output_dir)
             ok, encoded = cv2.imencode(".png", image)
             if ok:
-                encoded.tofile(out_path)
+                with open(out_path, "wb") as handle:
+                    handle.write(embed(encoded.tobytes(), metadata))
                 logger.info("  saved swapped image: %s", out_path)
                 return out_path
             logger.warning("  PNG encoding failed; swap not saved")
@@ -1412,6 +1511,7 @@ class VisenloPipeline:
         return (f"Visenlo complete | model: {model_file} | {len(reports)} face(s): {lines} | {elapsed:.2f}s"
                 + (f" | saved {os.path.basename(saved_path)}" if saved_path else ""))
 
+    @_on_model_thread
     def process(self, references: list[np.ndarray], target: np.ndarray, source_index=0,
                 target_index=0, swapper_name="inswapper_128.onnx", match_mode="index"):
         """Single-identity entry point (kept for existing callers).
