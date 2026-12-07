@@ -29,7 +29,7 @@ def explode_tiles(tiles: np.ndarray, factor: int) -> np.ndarray:
 
 
 def inswapper_boost_get(swapper, image, target_face, source_face, factor,
-                        paste_back=True):
+                        paste_back=True, interrupted=None):
     """INSwapper-compatible get() with pixel boost. Returns either
     (fake, matrix) when paste_back=False or the blended full frame."""
     from insightface.utils import face_align
@@ -57,6 +57,8 @@ def inswapper_boost_get(swapper, image, target_face, source_face, factor,
     output_name = swapper.output_names[0]
     outputs = []
     for tile in tiles:
+        if interrupted is not None and interrupted():
+            raise InterruptedError("Reactor X cancelled")
         blob = tile[:, :, ::-1].transpose(2, 0, 1).astype(np.float32) / 255.0
         pred = swapper.session.run(
             [output_name], {input_name: np.ascontiguousarray(blob[None]),

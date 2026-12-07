@@ -146,7 +146,8 @@ python scripts/download_models.py --check   # verify</pre>
 
 
 def get_pipeline(min_face_size, verify_threshold, color_strength, codeformer_enabled,
-                 codeformer_weight, sharpen_strength, occluder_enabled):
+                 codeformer_weight, sharpen_strength, occluder_enabled,
+                 quality_mode="Best likeness", mouth_mode="Swap lips, keep teeth"):
     global _pipeline
     config = PipelineConfig(min_face_size=int(min_face_size),
                             verification_threshold=float(verify_threshold),
@@ -154,7 +155,13 @@ def get_pipeline(min_face_size, verify_threshold, color_strength, codeformer_ena
                             codeformer_enabled=bool(codeformer_enabled),
                             codeformer_weight=float(codeformer_weight),
                             sharpen_strength=float(sharpen_strength),
-                            occluder_enabled=bool(occluder_enabled))
+                            occluder_enabled=bool(occluder_enabled),
+                            quality_mode=("best_likeness" if str(quality_mode).startswith("Best") else "manual"),
+                            mouth_mode={
+                                "Swap lips, keep teeth": "swap_lips_keep_teeth",
+                                "Keep entire target mouth": "keep_target_mouth",
+                                "Swap entire mouth": "swap_mouth",
+                            }.get(str(mouth_mode), "swap_lips_keep_teeth"))
     with _pipeline_lock:
         if _pipeline is None:
             _pipeline = ReactorXPipeline(str(MODELS), config)
@@ -200,7 +207,7 @@ def _target_path(item):
 def run_swap(targets, ref1, ref2, ref3, ref4, target_index, source_index, match_mode,
              swapper_model, min_face_size, verify_threshold, color_strength,
              codeformer_enabled, codeformer_weight, sharpen_strength,
-             occluder_enabled):
+             occluder_enabled, quality_mode, mouth_mode):
     """Swap one or many selected targets against the same references.
 
     Streams results so the gallery and report update after each image; a
@@ -214,13 +221,15 @@ def run_swap(targets, ref1, ref2, ref3, ref4, target_index, source_index, match_
     mode = "index" if match_mode.startswith("Manual") else "gender"
     files = list(targets) if isinstance(targets, (list, tuple)) else [targets]
     logger.info("Swap requested: %d image(s), swapper=%s target_face_idx=%d "
-                "source_face_idx=%d match_mode=%s codeformer=%s sharpen=%.2f occluder=%s",
+                "source_face_idx=%d match_mode=%s codeformer=%s sharpen=%.2f occluder=%s "
+                "quality=%s mouth=%s",
                 len(files), swapper_model, target_index, source_index, mode,
-                codeformer_enabled, sharpen_strength, occluder_enabled)
+                codeformer_enabled, sharpen_strength, occluder_enabled,
+                quality_mode, mouth_mode)
     references = [_bgr(image) for image in (ref1, ref2, ref3, ref4) if image is not None]
     pipeline = get_pipeline(min_face_size, verify_threshold, color_strength,
                             codeformer_enabled, codeformer_weight, sharpen_strength,
-                            occluder_enabled)
+                            occluder_enabled, quality_mode, mouth_mode)
     gallery, report = [], []
     total = len(files)
     for i, item in enumerate(files):
@@ -305,15 +314,22 @@ def build_ui():
                     choices=SWAPPER_CHOICES,
                     value="inswapper_128.onnx",
                     label="Face swap model",
-                    info="128px standard, @256/@512/@1024/@2048 pixel-boost (sharper, slower), or the 256px model.",
+                    info="An explicit @256/@512/@1024/@2048 choice always runs that pixel boost. The plain 128px choice can use automatic comparison.",
                 )
                 verify_threshold = gr.Slider(0, 1, value=.30, step=.01, label="Identity threshold")
                 color_strength = gr.Slider(0, 1, value=.25, step=.05, label="Color matching", info="How much to blend the swapped face toward target lighting. Lower keeps the reference identity stronger.")
+                quality_mode = gr.Radio(
+                    ["Best likeness", "Manual"], value="Best likeness", label="Quality mode",
+                    info="With plain inswapper_128, compares 128px, 256px and 512px candidates. Explicit pixel-boost choices are always honored.")
             with gr.Row():
-                codeformer_enabled = gr.Checkbox(value=False, label="Enable CodeFormer restoration", info="Restores facial texture on the aligned swapped face before blending.")
-                codeformer_weight = gr.Slider(0, 1, value=.8, step=.05, label="CodeFormer fidelity weight", info="Lower = more restoration, higher = keeps the swapped face structure closer to the swap output.")
+                codeformer_enabled = gr.Checkbox(value=True, label="Enable guarded CodeFormer restoration", info="Restores facial texture only when it does not reduce reference similarity.")
+                codeformer_weight = gr.Slider(0, 1, value=.9, step=.05, label="CodeFormer fidelity weight", info="Higher preserves the swapped face structure more closely.")
                 sharpen_strength = gr.Slider(0, 1, value=.5, step=.05, label="Sharpen strength", info="Single size-aware unsharp pass on the swapped face interior. Increases clarity without changing the swap model.")
             occluder_enabled = gr.Checkbox(value=True, label="Occlusion mask (XSeg)", info="Keeps hair strands, glasses and other objects in front of the face. Requires models/xseg_1.onnx (ignored if absent). Face parsing uses models/bisenet_resnet_34.onnx when present for tighter masks.")
+            mouth_mode = gr.Radio(
+                ["Swap lips, keep teeth", "Keep entire target mouth", "Swap entire mouth"],
+                value="Swap lips, keep teeth", label="Mouth handling",
+                info="Keeps the target teeth and mouth interior while using the reference lips for stronger resemblance.")
             swap = gr.Button("Run identity swap", variant="primary", interactive=init_can)
             output = gr.Gallery(
                 label="Swapped images — click any image to view full size / zoom",
@@ -365,7 +381,7 @@ def build_ui():
                        [targets, ref1, ref2, ref3, ref4, target_index, source_index,
                         match_mode, swapper_model, min_face_size, verify_threshold,
                         color_strength, codeformer_enabled, codeformer_weight,
-                        sharpen_strength, occluder_enabled],
+                        sharpen_strength, occluder_enabled, quality_mode, mouth_mode],
                        [output, status],
                        concurrency_limit=1)
         gr.Markdown("Every completed swap is auto-saved to `outputs/` as "

@@ -183,27 +183,26 @@ rejects them for `reswapper_256`.
 
 ## CodeFormer restoration
 
-Optional face-restoration stage (default off). Requires the ONNX conversion of
+Guarded face-restoration stage (enabled by default). Requires the ONNX conversion of
 the full CodeFormer graph at `ReactorX/models/codeformer.onnx` (or
 `models/restoration/codeformer.onnx`, ~377 MB, inputs `input [1,3,512,512]`
 and `weight` float32 scalar, output the restored 512px face).
 
-- Toggle **Enable CodeFormer restoration** in the UI.
+- Toggle **Enable guarded CodeFormer restoration** in the UI. It runs only on
+  the selected candidate and is discarded when reference similarity decreases.
 - **CodeFormer fidelity weight** (`w`, 0..1): lower = stronger restoration,
   higher = keeps the swapped face closer to the swap output. 0.8 is a good
   default; `w` near 1 preserves identity most. The weight is now fed as
   `float32` with correct scalar/`[1]` layout detection to avoid ORT type
   errors on strict builds.
-- The pipeline crops the aligned swapped face, restores it at 512px, pastes it
-  back through the same feathered blend used for the plain swap, then applies
-  color matching and occlusion recovery as usual.
-- An automatic identity check embeds the swapped and restored aligned faces with
-  the recognition model; if restoration drops reference identity noticeably it
-  is skipped for that swap. The threshold is clamped for very low similarities
-  (`max(0, 0.95×, -0.10)`) and compares embeddings at matched scale.
+- The pipeline re-aligns the selected candidate to CodeFormer's native 512px
+  FFHQ template, restores it, and pastes it through the same face mask. It
+  applies the target-preserving corrections afterward.
+- An automatic check compares the composited output with the reference identity;
+  restoration is rejected when the score falls by more than 0.01.
 
-The model is loaded once and kept in memory; it runs on the CPU at roughly 3
-seconds per face.
+The model is loaded once and kept in memory. Runtime is hardware-dependent;
+Best likeness is substantially slower on CPU because it evaluates three swaps.
 
 The engine requests InsightFace's 106-point landmark output when available and
 falls back conservatively when a runtime only exposes five points. Skin-only
@@ -213,6 +212,20 @@ This app is intended for images you own or have permission to edit.
 
 ## Quality stack
 
+- **Best likeness (default).** Runs unchanged `inswapper_128` at native, 256px,
+  and 512px pixel-boost settings, compares the three fully composited outputs
+  to the reference, and keeps the lowest boost within 0.01 of the best score.
+  It is deliberately slower than Manual mode. “Reference similarity” is an
+  ArcFace comparison value, not a guarantee that an image looks convincing.
+  Selecting an explicit `@256`, `@512`, `@1024`, or `@2048` entry always runs
+  that exact boost in either quality mode.
+- **Mouth handling.** The default swaps the reference lips but preserves only
+  the target teeth/open-mouth interior. Choose **Keep entire target mouth** for
+  expression stability or **Swap entire mouth** when likeness matters more than
+  possible teeth artifacts. Teeth protection requires the optional parser.
+- **Scene protection.** XSeg occlusion recovery and parsed face-region masks
+  keep target hair, body, scene, and other faces out of color correction and
+  enhancement while preserving the swapper's own feathered identity blend.
 - **GPU acceleration.** The venv uses `onnxruntime-gpu` (CUDA 13 wheels are
   pulled in automatically via the `cuda,cudnn` extra). Without a GPU it falls
   back to CPU transparently. If the CUDA provider is advertised but
